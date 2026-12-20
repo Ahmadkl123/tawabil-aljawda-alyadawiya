@@ -6,6 +6,7 @@ const config = [
   {
     ignores: [
       ".next/**",
+      ".github/modernize/.runtime/**",
       "next-env.d.ts",
       "test-results/**",
       "playwright-report/**",
