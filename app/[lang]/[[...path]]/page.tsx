@@ -4,6 +4,7 @@ import { identity } from "@/lib/auth";
 import { track } from "@/app/actions";
 import { tr, shopTitle, type Lang } from "@/lib/model";
 import Shop from "@/components/shop";
+import { site as base, indexable } from "@/lib/seo";
 export const dynamic = "force-dynamic";
 type Props = {
   params: Promise<{ lang: Lang; path?: string[] }>;
@@ -20,13 +21,27 @@ const pages: Record<string, [string, string]> = {
   favoris: ["Favoris", "المفضلة"],
   confirmation: ["Confirmation", "تأكيد"],
 };
-const base = process.env.SITE_URL || "http://localhost:3000";
 export async function generateMetadata({ params }: Props) {
   const { lang: l, path = [] } = await params,
     [page, id] = path,
     s = await store();
-  const p = s.products.find((p) => p.id === id),
-    r = s.recipes.find((r) => r.id === id);
+  const p =
+      page === "produit" ? s.products.find((p) => p.id === id) : undefined,
+    r = page === "recettes" ? s.recipes.find((r) => r.id === id) : undefined;
+  const isPublic =
+    !page ||
+    (path.length === 1 &&
+      ["contact", "a-propos", "produits", "recettes"].includes(page)) ||
+    (path.length === 2 && Boolean(p || r));
+  if (!isPublic) {
+    return {
+      title: Object.hasOwn(pages, page)
+        ? tr(l)(...pages[page]) + " | " + shopTitle(l)
+        : shopTitle(l),
+      robots: { index: false, follow: false },
+    };
+  }
+  const canonical = [base, l, ...path].join("/");
   const title = [
     p?.name[l] ?? r?.name[l] ?? (pages[page] ? tr(l)(...pages[page]) : ""),
     shopTitle(l),
@@ -43,19 +58,18 @@ export async function generateMetadata({ params }: Props) {
         "توابل وكسكس ومنتجات تعاونية الجودة اليدوية المغربية.",
       ),
     robots: {
-      index:
-        !s.demo &&
-        !["compte", "panier", "favoris", "commande", "confirmation"].includes(
-          page,
-        ),
+      index: indexable && (page !== "recettes" || s.recipes.length > 0),
     },
     openGraph: {
       title,
+      url: canonical,
+      locale: l === "ar" ? "ar_MA" : "fr_MA",
       images: [
         image?.startsWith("https:") ? image : base + "/images/hero.webp",
       ],
     },
     alternates: {
+      canonical,
       languages: Object.fromEntries(
         ["fr", "ar"].map((k) => [k, [base, k, ...path].join("/")]),
       ),

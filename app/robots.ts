@@ -1,9 +1,10 @@
-import { demo } from "@/lib/db";
+import { indexable, site } from "@/lib/seo";
+export const dynamic = "force-dynamic";
 export default function robots() {
   return {
     rules: {
       userAgent: "*",
-      disallow: demo
+      disallow: !indexable
         ? "/"
         : [
             "/*/admin",
@@ -11,8 +12,9 @@ export default function robots() {
             "/*/commande",
             "/*/confirmation",
             "/*/panier",
+            "/*/favoris",
           ],
     },
-    sitemap: (process.env.SITE_URL || "http://localhost:3000") + "/sitemap.xml",
+    sitemap: indexable ? site + "/sitemap.xml" : undefined,
   };
 }

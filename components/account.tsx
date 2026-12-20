@@ -20,6 +20,7 @@ export function AccountPage() {
     signUp = t("Créer un compte", "إنشاء حساب");
   return (
     <div className="grid md:grid-cols-2 gap-12">
+      <h1 className="sr-only">{t("Mon compte", "حسابي")}</h1>
       <div className="stack">
         {user ? (
           <>
