@@ -12,7 +12,7 @@ type Props = {
 const pages: Record<string, [string, string]> = {
   produits: ["Nos produits", "منتجاتنا"],
   recettes: ["Recettes", "وصفات"],
-  contact: ["Contact", "اتصل بنا"],
+  contact: ["Contactez-nous", "اتصل بنا"],
   "a-propos": ["À propos", "من نحن"],
   panier: ["Panier", "السلة"],
   compte: ["Mon compte", "حسابي"],

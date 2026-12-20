@@ -88,10 +88,52 @@ test("Checkout and access boundaries", async (t) => {
   await db.exec("update settings set free_at=1600");
   await buy(1, 1600);
   assert.equal(await stock(), 11);
+  const send = async (email, body, source = null) =>
+    (
+      await one("select submit_contact('Test',$1,'',$2,'fr',$3) as ok", [
+        email,
+        body,
+        source,
+      ])
+    ).ok;
+  assert.equal(await send("USER@example.test", "Bonjour"), true);
+  assert.equal(await send("user@example.test", "Bonjour"), true);
+  assert.equal(
+    (await one("select count(*)::int as n from contact_messages")).n,
+    1,
+  );
+  assert.equal(await send("user@example.test", "Deux"), true);
+  assert.equal(await send("user@example.test", "Trois"), true);
+  assert.equal(await send("USER@example.test", "Quatre"), false);
+  for (let i = 0; i < 11; i++) {
+    assert.equal(
+      await send(i + "@example.test", "Message", "a".repeat(64)),
+      i < 10,
+    );
+  }
+  await assert.rejects(
+    one("delete from contact_messages"),
+    /permission denied/,
+  );
   await db.exec("reset role");
+  await db.exec(
+    "update contact_messages set created_at=now()-interval '16 minutes'",
+  );
+  assert.equal(
+    await send("user@example.test", "Après expiration", "a".repeat(64)),
+    true,
+  );
   for (const role of ["anon", "authenticated"]) {
     await db.exec("set role " + role);
     await assert.rejects(one("select * from orders"), /permission denied/);
+    await assert.rejects(
+      one("select * from contact_messages"),
+      /permission denied/,
+    );
+    await assert.rejects(
+      send("blocked@example.test", "Bonjour"),
+      /permission denied/,
+    );
     await assert.rejects(
       one("update profiles set is_admin=true"),
       /permission denied/,

@@ -24,6 +24,7 @@ import { useBag, Context, type Panel, useShop } from "./state";
 import { Brand, Star, Modal, Support, Arrow } from "./ui";
 import { Home, Recipes, RecipePage, About } from "./home";
 import { AccountPage } from "./account";
+import { ContactPage } from "./contact";
 import { Cart, Confirmation } from "./checkout";
 import { Grid, Detail, Catalog } from "./products";
 import { subscribe } from "@/app/actions";
@@ -176,6 +177,8 @@ function Page({ path, s, l, user, category, query, status }: Props) {
           <>
             <Home notice={demo} />
           </>
+        ) : page === "contact" ? (
+          <ContactPage />
         ) : (
           <div className="wrap inside">
             {demo}
@@ -195,9 +198,7 @@ function Page({ path, s, l, user, category, query, status }: Props) {
               ) : (
                 <Recipes />
               ))}
-            {(page === "a-propos" || page === "contact") && (
-              <About contact={page === "contact"} />
-            )}
+            {page === "a-propos" && <About />}
             {page === "panier" && (
               <>
                 <h1>{bag}</h1>
@@ -260,7 +261,7 @@ function Page({ path, s, l, user, category, query, status }: Props) {
                   name="email"
                   required
                   maxLength={250}
-                  aria-label="E-mail"
+                  aria-label={t("Votre e-mail", "بريدك الإلكتروني")}
                   type="email"
                   placeholder={t("Votre e-mail", "بريدك الإلكتروني")}
                 />

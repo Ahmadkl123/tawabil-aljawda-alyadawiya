@@ -241,7 +241,7 @@ export function RecipePage({ r }: { r: Recipe }) {
     </>
   );
 }
-export function About({ contact = false }: { contact?: boolean }) {
+export function About() {
   const { s, l, t } = useShop(),
     a = s.settings;
   return (
@@ -249,30 +249,22 @@ export function About({ contact = false }: { contact?: boolean }) {
       <Art src={a.team || "/images/hero.webp"} />
       <div className="stack">
         <Brand />
-        <h1>
-          {contact
-            ? t("Contact", "اتصل بنا")
-            : t("Notre coopérative", "تعاونيتنا")}
-        </h1>
-        {!contact && (
-          <>
-            <p>
-              {a.history?.[l] ||
-                t(
-                  "Produits Jawda Yadaouia est une coopérative marocaine dédiée aux épices, aux mélanges traditionnels et au couscous fait main.",
-                  "منتوجات الجودة اليدوية تعاونية مغربية متخصصة في التوابل والخلطات التقليدية والكسكس اليدوي.",
-                )}
-            </p>
-            <h3>{t("Notre savoir-faire", "حرفتنا")}</h3>
-            <p>
-              {a.process?.[l] ||
-                t(
-                  "Préserver les gestes de la cuisine marocaine, du roulage de la semoule à l’assemblage des épices, et les faire découvrir autour de la table.",
-                  "نسعى للحفاظ على تراث المطبخ المغربي، من فتل حبات الكسكس إلى مزج التوابل، ونقله إلى مائدتكم.",
-                )}
-            </p>
-          </>
-        )}
+        <h1>{t("Notre coopérative", "تعاونيتنا")}</h1>
+        <p>
+          {a.history?.[l] ||
+            t(
+              "Produits Jawda Yadaouia est une coopérative marocaine dédiée aux épices, aux mélanges traditionnels et au couscous fait main.",
+              "منتوجات الجودة اليدوية تعاونية مغربية متخصصة في التوابل والخلطات التقليدية والكسكس اليدوي.",
+            )}
+        </p>
+        <h3>{t("Notre savoir-faire", "حرفتنا")}</h3>
+        <p>
+          {a.process?.[l] ||
+            t(
+              "Préserver les gestes de la cuisine marocaine, du roulage de la semoule à l’assemblage des épices, et les faire découvrir autour de la table.",
+              "نسعى للحفاظ على تراث المطبخ المغربي، من فتل حبات الكسكس إلى مزج التوابل، ونقله إلى مائدتكم.",
+            )}
+        </p>
         <a href={instagram}>Instagram · @hanane_t_j_l</a>
         {a.email && <a href={"mailto:" + a.email}>{a.email}</a>}
         <Support message={t("Bonjour", "مرحبا")} />

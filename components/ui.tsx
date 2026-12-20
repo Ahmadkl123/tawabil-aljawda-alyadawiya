@@ -60,7 +60,11 @@ export function Brand() {
           height={640}
           unoptimized
           src={s.settings.logo}
-          alt="Produits Jawda Yadaouia"
+          alt={
+            l === "ar"
+              ? "منتوجات الجودة اليدوية للتوابل والكسكس"
+              : "Produits Jawda Yadaouia"
+          }
         />
       ) : l === "fr" ? (
         <>
