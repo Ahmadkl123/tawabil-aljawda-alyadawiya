@@ -28,6 +28,16 @@ test("admin protection, inventory editing, settings and sign-out", async ({
   await expect(page.getByRole("status")).toBeVisible();
   await page.goto("/fr/compte");
   await expect(page.locator(".announcement")).toContainText("Aperçu local");
+  await page.goto("/fr/admin");
+  await page.getByRole("button", { name: "Paramètres" }).click();
+  await page.locator('textarea[name="announcementfr"]').fill("");
+  await page.locator('textarea[name="announcementar"]').fill("");
+  await page.getByRole("button", { name: "Enregistrer" }).click();
+  await expect(page.getByRole("status")).toBeVisible();
+  await page.goto("/fr/compte");
+  await expect(page.locator(".announcement")).toContainText(
+    "Paiement à la livraison",
+  );
   await page.getByText("Se déconnecter").click();
   await expect(page.getByRole("button", { name: "Connexion" })).toBeVisible();
   await page.goto("/ar/admin");

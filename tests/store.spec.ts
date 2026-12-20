@@ -51,7 +51,9 @@ test("filters, detail, persistent basket, coupon and COD", async ({ page }) => {
   await page.getByLabel("Téléphone").fill("0600000000");
   await page.getByLabel("Adresse de livraison").fill("Adresse de test");
   await page.getByRole("button", { name: "Confirmer la commande" }).click();
-  await expect(page.getByText("Commande enregistrée")).toBeVisible();
+  await expect(
+    page.getByRole("heading", { name: "Commande enregistrée" }),
+  ).toBeVisible();
 });
 test("mobile filters, wishlist and language", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
