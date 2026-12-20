@@ -52,8 +52,24 @@ export async function save(
   section: Editable,
   input: unknown,
   previous?: Record<string, number>,
+  editingId?: string,
 ) {
   await staff();
+  // Only explicit edits may update an existing record. A stale edit must
+  // never recreate an item that another administrator has removed.
+  async function write(
+    insert: string,
+    update: string,
+    values: (string | number | boolean)[],
+  ) {
+    if (editingId !== undefined && editingId !== values[0])
+      throw Error("ID mismatch");
+    const rows = await query(
+      (editingId === undefined ? insert : update) + " returning id",
+      values,
+    );
+    if (!rows.length) throw Error("Record missing");
+  }
   try {
     switch (section) {
       case "products": {
@@ -73,8 +89,9 @@ export async function save(
         const v = z
           .object({ id: slug, name: bilingual, image, position: z.int() })
           .parse(input);
-        await query(
-          "insert into categories values($1,$2,$3,$4) on conflict(id) do update set name=$2,image=$3,position=$4",
+        await write(
+          "insert into categories values($1,$2,$3,$4)",
+          "update categories set name=$2,image=$3,position=$4 where id=$1",
           [v.id, json(v.name), v.image, v.position],
         );
         break;
@@ -91,8 +108,9 @@ export async function save(
             active: z.boolean(),
           })
           .parse(input);
-        await query(
-          "insert into coupons values($1,$2,$3) on conflict(id) do update set percent=$2,active=$3",
+        await write(
+          "insert into coupons values($1,$2,$3)",
+          "update coupons set percent=$2,active=$3 where id=$1",
           [v.id, v.percent, v.active],
         );
         break;
@@ -101,8 +119,9 @@ export async function save(
         const v = z
           .object({ id: slug, name: bilingual, fee: z.int().nonnegative() })
           .parse(input);
-        await query(
-          "insert into delivery_zones values($1,$2,$3) on conflict(id) do update set name=$2,fee=$3",
+        await write(
+          "insert into delivery_zones values($1,$2,$3)",
+          "update delivery_zones set name=$2,fee=$3 where id=$1",
           [v.id, json(v.name), v.fee],
         );
         break;
@@ -119,8 +138,9 @@ export async function save(
             products: z.array(slug),
           })
           .parse(input);
-        await query(
-          "insert into recipes values($1,$2,$3,$4,$5,$6,$7) on conflict(id) do update set name=$2,image=$3,minutes=$4,ingredients=$5,steps=$6,products=$7",
+        await write(
+          "insert into recipes values($1,$2,$3,$4,$5,$6,$7)",
+          "update recipes set name=$2,image=$3,minutes=$4,ingredients=$5,steps=$6,products=$7 where id=$1",
           [
             v.id,
             json(v.name),
@@ -137,8 +157,9 @@ export async function save(
         const v = z
           .object({ id: slug, name: bilingual, image, category: slug })
           .parse(input);
-        await query(
-          "insert into banners values($1,$2,$3,$4) on conflict(id) do update set name=$2,image=$3,category=$4",
+        await write(
+          "insert into banners values($1,$2,$3,$4)",
+          "update banners set name=$2,image=$3,category=$4 where id=$1",
           [v.id, json(v.name), v.image, v.category],
         );
         break;
@@ -151,8 +172,9 @@ export async function save(
             url: z.url().regex(/^https:\/\/(www\.)?instagram\.com\//),
           })
           .parse(input);
-        await query(
-          "insert into instagram values($1,$2,$3) on conflict(id) do update set image=$2,url=$3",
+        await write(
+          "insert into instagram values($1,$2,$3)",
+          "update instagram set image=$2,url=$3 where id=$1",
           [v.id, v.image, v.url],
         );
         break;

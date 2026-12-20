@@ -214,7 +214,7 @@ export function Editor({
       const prev = e.variants
         ? Object.fromEntries(e.variants.map((v) => [v.id, v.stock]))
         : undefined;
-      if (await save(section, payload, prev)) close();
+      if (await save(section, payload, prev, e.id)) close();
       else fail(true);
     } catch {
       fail(true);
