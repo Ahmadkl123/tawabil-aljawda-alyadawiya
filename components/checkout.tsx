@@ -1,5 +1,5 @@
 "use client";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
@@ -48,6 +48,10 @@ export function Cart({
       notes: "",
     },
   });
+  // The persisted cart is restored after React Hook Form reads defaultValues.
+  useEffect(() => {
+    setValue("city", b.city);
+  }, [b.city, setValue]);
   const city = (id: string) => {
     useBag.setState({ city: id });
     setValue("city", id);
@@ -126,7 +130,12 @@ export function Cart({
   const shipping = (
     <label>
       {t("Ville de livraison", "مدينة التوصيل")}
-      <select value={zone?.id ?? ""} onChange={(e) => city(e.target.value)}>
+      <select
+        {...register("city")}
+        value={zone?.id ?? ""}
+        onChange={(e) => city(e.target.value)}
+        aria-invalid={!!errors.city}
+      >
         <option value="">{t("Choisir une ville", "اختر المدينة")}</option>
         {s.zones.map((z) => (
           <option key={z.id} value={z.id}>
@@ -142,6 +151,7 @@ export function Cart({
       {checkout && (
         <form
           id="checkout"
+          method="post"
           noValidate
           className="stack"
           onSubmit={handleSubmit((data) => order(data))}

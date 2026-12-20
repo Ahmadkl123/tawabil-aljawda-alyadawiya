@@ -47,6 +47,10 @@ test("filters, detail, persistent basket, coupon and COD", async ({ page }) => {
   await page.getByText("Appliquer").click();
   await expect(page.getByText(/48[,.]8/)).toBeVisible();
   await page.getByText("Passer la commande").click();
+  await page.waitForURL("**/commande");
+  await page.reload();
+  await expect(page.getByLabel("Ville de livraison")).toHaveValue("rabat");
+  await expect(page.getByText(/48[,.]8/)).toBeVisible();
   await page.getByLabel("Nom complet").fill("Local Test");
   await page.getByLabel("Téléphone").fill("0600000000");
   await page.getByLabel("Adresse de livraison").fill("Adresse de test");
@@ -54,6 +58,14 @@ test("filters, detail, persistent basket, coupon and COD", async ({ page }) => {
   await expect(
     page.getByRole("heading", { name: "Commande enregistrée" }),
   ).toBeVisible();
+  const reference = await page.locator("main code").innerText();
+  await page.goto("/ar/compte");
+  await page.getByLabel("المرجع").fill("invalid");
+  await page.getByRole("button", { name: "تتبع", exact: true }).click();
+  await expect(page.getByText("مرجع غير معروف")).toBeVisible();
+  await page.getByLabel("المرجع").fill(reference);
+  await page.getByRole("button", { name: "تتبع", exact: true }).click();
+  await expect(page.getByText("قيد الانتظار")).toBeVisible();
 });
 test("mobile filters, wishlist and language", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
