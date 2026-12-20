@@ -1,18 +1,28 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { readFile } from "node:fs/promises";
+import { readFile, readdir } from "node:fs/promises";
 import { PGlite } from "@electric-sql/pglite";
 test("Checkout and access boundaries", async (t) => {
   const db = new PGlite();
   t.after(() => db.close());
   for (const file of [
     "demo/bootstrap.sql",
-    "supabase/migrations/202612200001_store.sql",
-    "supabase/migrations/202612200002_import.sql",
+    ...(await readdir("supabase/migrations"))
+      .filter((name) => name.endsWith(".sql"))
+      .sort()
+      .map((name) => "supabase/migrations/" + name),
     "demo/fixtures.sql",
   ])
     await db.exec(await readFile(file, "utf8"));
   const one = async (sql, args) => (await db.query(sql, args)).rows[0];
+  assert.equal(
+    (
+      await one(
+        "select count(*)::int n from pg_indexes where schemaname='public' and indexname in ('banners_by_category','reviews_by_product','wishlists_by_product')",
+      )
+    ).n,
+    3,
+  );
   const sample = {
     id: "example",
     category: "epices",

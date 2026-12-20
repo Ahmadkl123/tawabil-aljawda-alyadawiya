@@ -1,6 +1,6 @@
 import "server-only";
 import postgres from "postgres";
-import { readFile } from "node:fs/promises";
+import { readFile, readdir } from "node:fs/promises";
 import type { PGlite } from "@electric-sql/pglite";
 import { cache } from "react";
 import type { Store, Product, Account, Order, Settings } from "./model";
@@ -17,8 +17,10 @@ async function preview() {
   const db = new PGlite();
   for (const file of [
     "demo/bootstrap.sql",
-    "supabase/migrations/202612200001_store.sql",
-    "supabase/migrations/202612200002_import.sql",
+    ...(await readdir("supabase/migrations"))
+      .filter((name) => name.endsWith(".sql"))
+      .sort()
+      .map((name) => "supabase/migrations/" + name),
     "demo/fixtures.sql",
   ])
     await db.exec(await readFile(process.cwd() + "/" + file, "utf8"));
