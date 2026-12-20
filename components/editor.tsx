@@ -25,7 +25,17 @@ function Media({
   return (
     <div className="stack">
       <label>
-        {name}
+        {
+          (
+            {
+              Logo: t("Logo officiel", "الشعار الرسمي"),
+              Hero: t("Bannière principale", "الصورة الرئيسية"),
+              Team: t("Équipe", "الفريق"),
+              Photos: t("Photos", "الصور"),
+              image: t("Image", "الصورة"),
+            } as Record<string, string>
+          )[name]
+        }
         <textarea
           rows={multiple ? 3 : 1}
           value={urls}
@@ -249,7 +259,7 @@ export function Editor({
         </label>
       )}
       {["categories", "instagram", "banners", "recipes"].includes(section) &&
-        media(t("image", "image"), e.image)}
+        media("image", e.image)}
       {section === "products" && (
         <>
           {pair("description", t("Description", "الوصف"), e.description, true)}
