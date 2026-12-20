@@ -1,0 +1,53 @@
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { readFile } from "node:fs/promises";
+import { PGlite } from "@electric-sql/pglite";
+test("Checkout and access boundaries", async (t) => {
+  const db = new PGlite();
+  t.after(() => db.close());
+  for (const file of [
+    "demo/bootstrap.sql",
+    "supabase/migrations/202612200001_store.sql",
+    "demo/fixtures.sql",
+  ])
+    await db.exec(await readFile(file, "utf8"));
+  const one = async (sql, args) => (await db.query(sql, args)).rows[0];
+  const stock = async () =>
+    (await one("select stock from product_variants where id='paprika-100'"))
+      .stock;
+  const buy = (qty, total, coupon = "", id = crypto.randomUUID()) =>
+    one(
+      `select checkout($1,null,'{"phone":"test","city":"rabat","name":"test"}',$2,$3,$4) as ref`,
+      [id, JSON.stringify([{ id: "paprika-100", qty }]), coupon, total],
+    );
+  await assert.rejects(buy(2, 1), /price/);
+  await assert.rejects(buy(1, 3600, "TEST"), /coupon/);
+  await assert.rejects(buy(13, 22800), /stock/);
+  assert.equal(await stock(), 12);
+  const key = crypto.randomUUID();
+  const { ref } = await buy(2, 4880, "DEMO10", key);
+  assert.equal((await buy(2, 4880, "DEMO10", key)).ref, ref);
+  assert.equal(await stock(), 10);
+  assert.equal((await one("select total from orders")).total, 4880);
+  assert.equal((await one("select price from order_items")).price, 1600);
+  await db.query("select update_status($1,'cancelled')", [ref]);
+  await db.query("select update_status($1,'cancelled')", [ref]);
+  assert.equal(await stock(), 12);
+  await assert.rejects(
+    db.query("select update_status($1,'confirmed')", [ref]),
+    /closed/,
+  );
+  await db.exec("update settings set free_at=1600");
+  await buy(1, 1600);
+  assert.equal(await stock(), 11);
+  for (const role of ["anon", "authenticated"]) {
+    await db.exec("set role " + role);
+    await assert.rejects(one("select * from orders"), /permission denied/);
+    await assert.rejects(
+      one("update profiles set is_admin=true"),
+      /permission denied/,
+    );
+    await assert.rejects(buy(1, 1600), /permission denied/);
+    await db.exec("reset role");
+  }
+});

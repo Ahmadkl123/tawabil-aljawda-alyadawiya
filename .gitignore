@@ -8,3 +8,7 @@ playwright-report/
 !.env.example
 .DS_Store
 *.log
+.next/
+.vercel/
+next-env.d.ts
+*.tsbuildinfo
