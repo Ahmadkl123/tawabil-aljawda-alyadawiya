@@ -1,0 +1,159 @@
+"use server";
+import { z } from "zod";
+import { cookies } from "next/headers";
+import { query, demo } from "@/lib/db";
+import { identity, previewToken, supabase } from "@/lib/auth";
+import { contact, slug } from "@/lib/model";
+import { revalidatePath } from "next/cache";
+const code = z.string().trim().toUpperCase().max(40);
+export async function coupon(input: string) {
+  const parsed = code.safeParse(input);
+  if (!parsed.success) return 0;
+  return (
+    (
+      await query<{ percent: number }>(
+        "select percent from coupons where id=$1 and active",
+        [parsed.data],
+      )
+    )[0]?.percent ?? 0
+  );
+}
+const checkout = z.object({
+  contact,
+  basket: z
+    .array(
+      z.object({ id: z.string().min(1).max(120), qty: z.int().min(1).max(99) }),
+    )
+    .min(1)
+    .max(50),
+  ticket: z.uuid(),
+  code,
+  total: z.int().nonnegative(),
+});
+export async function place(input: unknown) {
+  const result = checkout.safeParse(input);
+  if (!result.success) return null;
+  const data = result.data;
+  const user = await identity();
+  try {
+    const [row] = await query<{ ref: string }>(
+      "select checkout($1,$2,$3,$4,$5,$6) ref",
+      [
+        data.ticket,
+        user?.id ?? null,
+        JSON.stringify({
+          ...data.contact,
+          phone: data.contact.phone.replace(/^\+?212/, "0"),
+        }),
+        JSON.stringify(data.basket),
+        data.code,
+        data.total,
+      ],
+    );
+    revalidatePath("/", "layout");
+    return row.ref;
+  } catch {
+    return null;
+  }
+}
+export async function subscribe(email: string) {
+  if (!z.email().max(250).safeParse(email).success) return false;
+  await query(
+    "insert into newsletter(email) values($1) on conflict do nothing",
+    [email.toLowerCase()],
+  );
+  return true;
+}
+export async function login(
+  email: string,
+  password: string,
+  register: boolean,
+) {
+  if (
+    !z.email().max(250).safeParse(email).success ||
+    !z.string().min(8).max(128).safeParse(password).success
+  )
+    return "error";
+  if (demo) {
+    const token = previewToken();
+    if (
+      !token ||
+      register ||
+      password !== process.env.DEMO_ADMIN_PASSWORD ||
+      email !== "admin@example.test"
+    )
+      return "error";
+    (await cookies()).set("preview", token, {
+      httpOnly: true,
+      sameSite: "strict",
+      maxAge: 3600,
+    });
+  } else {
+    const auth = await supabase();
+    const { data, error } = register
+      ? await auth.auth.signUp({ email, password })
+      : await auth.auth.signInWithPassword({ email, password });
+    if (error) return "error";
+    if (!data.session) return "verify";
+  }
+  revalidatePath("/", "layout");
+  return "ok";
+}
+export async function logout() {
+  if (demo) (await cookies()).delete("preview");
+  else await (await supabase()).auth.signOut();
+  revalidatePath("/", "layout");
+}
+export async function saveProfile(data: unknown) {
+  const u = await identity();
+  if (!u) return false;
+  const r = contact
+    .pick({ name: true, phone: true })
+    .extend({ city: z.string().max(80), address: z.string().max(400) })
+    .safeParse(data);
+  if (!r.success) return false;
+  const { name, phone, city, address } = r.data;
+  await query("update profiles set name=$1,phone=$2 where id=$3", [
+    name,
+    phone,
+    u.id,
+  ]);
+  if (city && address)
+    await query(
+      "insert into addresses(owner,city,address) values($1,$2,$3) on conflict do nothing",
+      [u.id, city, address],
+    );
+  revalidatePath("/", "layout");
+  return true;
+}
+export async function removeAddress(id: string) {
+  const u = await identity();
+  if (u)
+    await query("delete from addresses where owner=$1 and id=$2", [
+      u.id,
+      z.uuid().parse(id),
+    ]);
+  revalidatePath("/", "layout");
+}
+export async function favorite(id: string, add: boolean) {
+  const u = await identity();
+  if (u)
+    await query(
+      add
+        ? "insert into wishlists(owner,product) values($1,$2) on conflict do nothing"
+        : "delete from wishlists where owner=$1 and product=$2",
+      [u.id, slug.parse(id)],
+    );
+  revalidatePath("/", "layout");
+}
+export async function track(id: string) {
+  if (!z.uuid().safeParse(id).success) return null;
+  return (
+    (
+      await query<{ status: keyof typeof import("@/lib/model").statuses }>(
+        "select status from orders where id=$1",
+        [id],
+      )
+    )[0]?.status ?? null
+  );
+}

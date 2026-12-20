@@ -1,0 +1,385 @@
+"use client";
+import { useState } from "react";
+import Link from "next/link";
+import { useForm } from "react-hook-form";
+import { zodResolver } from "@hookform/resolvers/zod";
+import { Trash2, CheckCircle2 } from "lucide-react";
+import { useRouter } from "next/navigation";
+import {
+  price,
+  money,
+  weight,
+  whatsapp,
+  contact,
+  statuses,
+  type Contact,
+} from "@/lib/model";
+import { place, coupon } from "@/app/actions";
+import { useBag, change, basket, useShop } from "./state";
+import { Art, Arrow } from "./ui";
+import { Counter } from "./products";
+export function Cart({
+  checkout = false,
+  drawer = false,
+}: {
+  checkout?: boolean;
+  drawer?: boolean;
+}) {
+  const { s, l, t, url, open, user } = useShop(),
+    b = useBag(),
+    router = useRouter();
+  const { rows, subtotal, discount, total, fee, invalid } = basket(s, b);
+  const [code, edit] = useState(b.code),
+    [error, report] = useState(""),
+    [badCoupon, bad] = useState(false);
+  const [ticket] = useState(() => crypto.randomUUID());
+  const {
+    register,
+    formState: { errors, isSubmitting },
+    handleSubmit,
+    setValue,
+  } = useForm<Contact>({
+    resolver: zodResolver(contact),
+    defaultValues: {
+      name: user?.profile.name,
+      phone: user?.profile.phone,
+      email: user?.profile.email,
+      city: b.city,
+      notes: "",
+    },
+  });
+  const city = (id: string) => {
+    useBag.setState({ city: id });
+    setValue("city", id);
+  };
+  const fields = {
+    name: t("Nom complet", "الاسم الكامل"),
+    phone: t("Téléphone", "الهاتف"),
+    address: t("Adresse de livraison", "عنوان التوصيل"),
+    email: t("E-mail (facultatif)", "البريد الإلكتروني (اختياري)"),
+    notes: t("Instructions (facultatif)", "ملاحظات (اختياري)"),
+  };
+  const lines = rows.map(
+    ({ p, v, qty }) =>
+      qty +
+      " × " +
+      p.name[l] +
+      " (" +
+      weight(v.grams, l) +
+      ") — " +
+      money(price(v) * qty),
+  );
+  const zone = s.zones.find((z) => z.id === b.city);
+  async function order(data: Contact, viaWhatsApp = false) {
+    report("");
+    if (invalid || !zone) return;
+    if (viaWhatsApp && s.settings.whatsapp) {
+      const message = [
+        t("Commande de ", "طلب من ") + data.name,
+        data.phone,
+        ...lines,
+        "Total: " + money(total),
+        zone.name[l],
+        data.address,
+        data.notes,
+      ].join("\n");
+      window.location.assign(whatsapp(s.settings.whatsapp, message));
+      return;
+    }
+    try {
+      const ref = await place({
+        ticket,
+        contact: data,
+        code: b.code,
+        basket: rows.map(({ v, qty }) => ({ id: v.id, qty })),
+        total,
+      });
+      if (ref) {
+        useBag.setState({ items: {}, code: "", percent: 0 });
+        router.replace(url("/confirmation/" + ref));
+        return;
+      }
+    } catch {
+      /* Display a localized retry message. */
+    }
+    report(
+      t(
+        "Commande non enregistrée. Vérifiez le stock, le code et le prix puis réessayez.",
+        "تعذر حفظ الطلب. تحقق من المخزون والرمز والسعر وحاول مجددا.",
+      ),
+    );
+    router.refresh();
+  }
+  if (!rows.length && !invalid)
+    return (
+      <div className="stack">
+        <h2>{t("Votre panier est vide", "سلتك فارغة")}</h2>
+        <Link
+          className="btn"
+          href={url("/produits")}
+          onClick={() => open(null)}
+        >
+          {t("Nos produits", "منتجاتنا")} <Arrow />
+        </Link>
+      </div>
+    );
+  const shipping = (
+    <label>
+      {t("Ville de livraison", "مدينة التوصيل")}
+      <select value={zone?.id ?? ""} onChange={(e) => city(e.target.value)}>
+        <option value="">{t("Choisir une ville", "اختر المدينة")}</option>
+        {s.zones.map((z) => (
+          <option key={z.id} value={z.id}>
+            {z.name[l]}
+          </option>
+        ))}
+      </select>
+      {errors.city && <small>{t("Ville requise", "المدينة مطلوبة")}</small>}
+    </label>
+  );
+  return (
+    <div className={checkout ? "grid md:grid-cols-2 gap-10" : ""}>
+      {checkout && (
+        <form
+          id="checkout"
+          noValidate
+          className="stack"
+          onSubmit={handleSubmit((data) => order(data))}
+        >
+          <h2>{t("Livraison", "التوصيل")}</h2>
+          {user?.addresses.map((a) => (
+            <button
+              className="pill"
+              type="button"
+              key={a.id}
+              onClick={() => {
+                setValue("address", a.address);
+                city(a.city);
+              }}
+            >
+              {a.address}
+            </button>
+          ))}
+          {shipping}
+          {Object.entries(fields).map(([key, label]) => {
+            const name = key as keyof Contact;
+            return (
+              <label key={key}>
+                {label}
+                <input
+                  {...register(name)}
+                  type={
+                    key === "phone" ? "tel" : key === "email" ? "email" : "text"
+                  }
+                  placeholder={key === "phone" ? "06••••••••" : undefined}
+                  aria-invalid={!!errors[name]}
+                />
+                {errors[name] && (
+                  <small role="alert">
+                    {t("Veuillez vérifier ce champ.", "تحقق من هذا الحقل.")}
+                  </small>
+                )}
+              </label>
+            );
+          })}
+          <strong>{t("Paiement à la livraison", "الدفع عند الاستلام")}</strong>
+        </form>
+      )}
+      <div className="stack">
+        {rows.map(({ p, v, qty }) => (
+          <div className="line" key={v.id}>
+            <Art src={p.images[0]} className="photo" />
+            <div className="grow">
+              <strong>{p.name[l]}</strong>
+              {checkout ? (
+                <p>
+                  {qty} × {weight(v.grams, l)}
+                </p>
+              ) : (
+                <>
+                  <select
+                    aria-label={t("Poids", "الوزن")}
+                    value={v.id}
+                    onChange={(e) => {
+                      const other = p.variants.find(
+                        (x) => x.id === e.target.value,
+                      )!;
+                      change(
+                        other.id,
+                        qty + (b.items[other.id] ?? 0),
+                        other.stock,
+                        v.id,
+                      );
+                    }}
+                  >
+                    {p.variants.map((x) => (
+                      <option
+                        key={x.id}
+                        value={x.id}
+                        disabled={
+                          !x.stock ||
+                          (x.id !== v.id &&
+                            qty + (b.items[x.id] ?? 0) > Math.min(x.stock, 99))
+                        }
+                      >
+                        {weight(x.grams, l)}
+                      </option>
+                    ))}
+                  </select>
+                  <Counter
+                    qty={qty}
+                    max={v.stock}
+                    set={(n) => change(v.id, n, v.stock)}
+                  />
+                </>
+              )}
+            </div>
+            <div className="text-end">
+              {money(price(v) * qty)}
+              {!checkout && (
+                <button
+                  className="block ms-auto mt-3"
+                  aria-label={t("Retirer", "إزالة")}
+                  onClick={() => change(v.id, 0, 0)}
+                >
+                  <Trash2 size={17} />
+                </button>
+              )}
+            </div>
+          </div>
+        ))}
+        {invalid && (
+          <p role="alert">
+            {t(
+              "Stock insuffisant ou article indisponible.",
+              "مخزون غير كاف أو منتج غير متاح.",
+            )}{" "}
+            <button
+              className="underline"
+              onClick={() =>
+                useBag.setState({
+                  items: Object.fromEntries(
+                    rows
+                      .filter((r) => r.v.stock)
+                      .map((r) => [r.v.id, Math.min(r.v.stock, r.qty)]),
+                  ),
+                })
+              }
+            >
+              {t("Ajuster le panier", "تعديل السلة")}
+            </button>
+          </p>
+        )}
+        {!checkout && shipping}
+        <form
+          className="flex gap-2"
+          onSubmit={async (e) => {
+            e.preventDefault();
+            const percent = await coupon(code);
+            bad(!percent);
+            useBag.setState({ code: percent ? code : "", percent });
+          }}
+        >
+          <input
+            placeholder={t("Code promo", "رمز الخصم")}
+            aria-label={t("Code promo", "رمز الخصم")}
+            value={code}
+            onChange={(e) => edit(e.target.value)}
+          />
+          <button>{t("Appliquer", "تطبيق")}</button>
+        </form>
+        {badCoupon && <small>{t("Code invalide", "رمز غير صالح")}</small>}
+        <div className="between">
+          {t("Sous-total", "المجموع الفرعي")}
+          <span>{money(subtotal)}</span>
+        </div>
+        {discount > 0 && (
+          <div className="between">
+            <button
+              onClick={() => {
+                useBag.setState({ code: "", percent: 0 });
+                edit("");
+              }}
+            >
+              {b.code} ×
+            </button>
+            <span>−{money(discount)}</span>
+          </div>
+        )}
+        <div className="between">
+          {t("Livraison", "التوصيل")}
+          <span>{fee === undefined ? "—" : money(fee)}</span>
+        </div>
+        <strong className="between text-xl">
+          {t("Total", "الإجمالي")}
+          <span>{fee === undefined ? "—" : money(total)}</span>
+        </strong>
+        {error && <p role="alert">{error}</p>}
+        {checkout ? (
+          <>
+            <button
+              form="checkout"
+              className="btn"
+              disabled={invalid || isSubmitting || !zone}
+            >
+              {isSubmitting ? "…" : t("Confirmer la commande", "تأكيد الطلب")}
+            </button>
+            {s.settings.whatsapp && (
+              <button
+                className="btn outline-btn"
+                disabled={invalid || !zone}
+                onClick={handleSubmit((data) => order(data, true))}
+              >
+                {t("Commander sur WhatsApp", "الطلب عبر واتساب")}
+              </button>
+            )}
+          </>
+        ) : (
+          <>
+            {!invalid && (
+              <Link
+                href={url("/commande")}
+                className="btn"
+                onClick={() => open(null)}
+              >
+                {t("Passer la commande", "إتمام الطلب")} <Arrow />
+              </Link>
+            )}
+            {drawer && (
+              <Link
+                href={url("/panier")}
+                className="underline text-center"
+                onClick={() => open(null)}
+              >
+                {t("Voir le panier", "عرض السلة")}
+              </Link>
+            )}
+          </>
+        )}
+      </div>
+    </div>
+  );
+}
+export function Confirmation({
+  id,
+  status,
+}: {
+  id: string;
+  status: keyof typeof statuses;
+}) {
+  const { t } = useShop();
+  return (
+    <div className="stack items-center text-center">
+      <CheckCircle2 size={52} />
+      <h1>{t("Commande enregistrée", "تم تسجيل الطلب")}</h1>
+      <code className="break-all">{id}</code>
+      <p>{t(statuses[status][0], statuses[status][1])}</p>
+      <p>
+        {t(
+          "Gardez cette référence pour suivre votre commande dans Mon compte.",
+          "احتفظ بالمرجع لتتبع طلبك من صفحة حسابي.",
+        )}
+      </p>
+    </div>
+  );
+}
