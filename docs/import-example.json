@@ -1,0 +1,13 @@
+[
+  {
+    "id": "example-only",
+    "name": {"fr": "Exemple uniquement", "ar": "مثال فقط"},
+    "category": "epices",
+    "description": {"fr": "Remplacer avant publication", "ar": "يجب استبداله قبل النشر"},
+    "images": ["https://example.invalid/replace-with-approved-photo.webp"],
+    "variants": [{"grams": 100, "price": 1500, "sale": null, "stock": 0}],
+    "active": false,
+    "featured": false,
+    "details": {}
+  }
+]
