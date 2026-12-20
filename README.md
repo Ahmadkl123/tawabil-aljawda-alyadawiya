@@ -29,13 +29,18 @@ Registration and media uploads require Supabase.
 ## Supabase configuration
 
 Use a dedicated project. Inspect existing tables before running migrations.
-Apply the SQL files in [supabase/migrations](supabase/migrations) once in
-filename order, using the dashboard SQL editor or a linked Supabase CLI.
+Apply only pending files in [supabase/migrations](supabase/migrations) once in
+filename order using a linked Supabase CLI. The cooperative project already
+has the four initial migrations. The last creates a restricted role named
+`jawda_backend`. For a new installation, provision a unique password and enable
+LOGIN for this role separately. Keep the password out of SQL files, shell
+history, logs and source control. The connection uses the [Supabase root CA](https://supabase-downloads.s3-ap-southeast-1.amazonaws.com/prod/ssl/prod-ca-2021.crt)
+and checks the pooler hostname. Review the CA before its April 2031 expiry.
 Do not execute the files under `demo/` on a hosted database.
 
 | Server variable | Value |
 | --- | --- |
-| `DATABASE_URL` | Supabase [transaction pooler URI](https://supabase.com/docs/guides/database/connecting-to-postgres) for the server, with the database password URL-encoded. Use a role authorized for the store tables and functions. |
+| `DATABASE_URL` | Supabase [transaction pooler URI](https://supabase.com/docs/guides/database/connecting-to-postgres) for the server, with username `jawda_backend.<project-ref>` and its URL-encoded password. |
 | `SUPABASE_URL` | Project HTTPS URL |
 | `SUPABASE_PUBLISHABLE_KEY` | Project publishable key |
 | `SITE_URL` | Store origin without a trailing slash for sitemap and metadata |
@@ -95,4 +100,6 @@ against that environment before routing production traffic.
 Start from the latest `main` on [GitHub](https://github.com/Ahmadkl123/tawabil-aljawda-alyadawiya).
 Use a feature branch and preserve work already in progress. Test each feature,
 commit relevant changes using Conventional Commits and push the branch to
-`origin`. Respect branch protections and never force push or commit credentials.
+`origin`. After each tested feature, also fast-forward `main` if branch rules
+allow it. Verify both remote heads. Respect branch protections and never force
+push or commit credentials. Publishing the site requires separate approval.
