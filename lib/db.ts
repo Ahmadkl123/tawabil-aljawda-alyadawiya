@@ -18,6 +18,7 @@ async function preview() {
   for (const file of [
     "demo/bootstrap.sql",
     "supabase/migrations/202612200001_store.sql",
+    "supabase/migrations/202612200002_import.sql",
     "demo/fixtures.sql",
   ])
     await db.exec(await readFile(process.cwd() + "/" + file, "utf8"));

@@ -8,10 +8,35 @@ test("Checkout and access boundaries", async (t) => {
   for (const file of [
     "demo/bootstrap.sql",
     "supabase/migrations/202612200001_store.sql",
+    "supabase/migrations/202612200002_import.sql",
     "demo/fixtures.sql",
   ])
     await db.exec(await readFile(file, "utf8"));
   const one = async (sql, args) => (await db.query(sql, args)).rows[0];
+  const sample = {
+    id: "example",
+    category: "epices",
+    name: { fr: "Test", ar: "تجربة" },
+    description: {},
+    active: false,
+    featured: false,
+    details: {},
+    images: ["spices:1"],
+    variants: [{ grams: 50, price: 100, stock: 4 }],
+  };
+  const write = (list, prev = null) =>
+    one("select write_products($1,$2)", [
+      JSON.stringify(list),
+      prev && JSON.stringify(prev),
+    ]);
+  await write([sample]);
+  await assert.rejects(
+    write([{ ...sample, id: "other" }, sample]),
+    /duplicate/,
+  );
+  assert.equal(await one("select * from products where id='other'"), undefined);
+  await assert.rejects(write([sample], { "example-50": 5 }), /changed/);
+  await write([sample], { "example-50": 4 });
   const stock = async () =>
     (await one("select stock from product_variants where id='paprika-100'"))
       .stock;

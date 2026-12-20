@@ -275,9 +275,11 @@ nav a[aria-current="page"] {
   color: var(--clay);
   font-weight: 500;
 }
-[dir="rtl"]  .copy h1 br {display:none}
-[dir=rtl] .copy h1 em {
-  font-weight:700;
+[dir="rtl"] .copy h1 br {
+  display: none;
+}
+[dir="rtl"] .copy h1 em {
+  font-weight: 700;
   font-style: normal;
 }
 .copy p {

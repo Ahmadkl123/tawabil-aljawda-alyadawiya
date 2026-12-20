@@ -5,7 +5,7 @@ import { useShop, useBag } from "./state";
 import { Star, Arrow, Art, Support, Brand } from "./ui";
 import { Grid } from "./products";
 import { instagram, type Recipe } from "@/lib/model";
-export function Home({notice}:{notice:React.ReactNode}) {
+export function Home({ notice }: { notice: React.ReactNode }) {
   const { s, l, t, url } = useShop();
   const seen = useBag((b) => b.seen);
   const featured = s.products
@@ -84,7 +84,8 @@ export function Home({notice}:{notice:React.ReactNode}) {
             </div>
           </section>
         )}
-        {notice}<Grid products={featured} title={t("Notre sélection", "اختياراتنا")} />
+        {notice}
+        <Grid products={featured} title={t("Notre sélection", "اختياراتنا")} />
         <Grid products={best} title={t("Meilleures ventes", "الأكثر مبيعًا")} />
         {s.banners.map((b) => (
           <Link

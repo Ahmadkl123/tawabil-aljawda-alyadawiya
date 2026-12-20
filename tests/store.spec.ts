@@ -14,7 +14,10 @@ for (const [lang, width] of [
       "dir",
       lang === "ar" ? "rtl" : "ltr",
     );
-    await page.locator('.tile img').first().evaluate((img)=> (img as HTMLImageElement).decode())
+    await page
+      .locator(".tile img")
+      .first()
+      .evaluate((img) => (img as HTMLImageElement).decode());
     await page.screenshot({ path: info.outputPath("home.png") });
     expect(
       await page.evaluate(() => document.documentElement.scrollWidth),

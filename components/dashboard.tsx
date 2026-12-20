@@ -1,0 +1,522 @@
+"use client";
+import Link from "next/link";
+import { useState } from "react";
+import {
+  Plus,
+  Pencil,
+  Trash2,
+  Download,
+  LayoutDashboard,
+  Package,
+  Truck,
+  Ticket,
+  Users,
+  Settings,
+  BookOpen,
+  Image as Picture,
+  ShoppingBag,
+  Layers,
+  Camera,
+} from "lucide-react";
+import { tabs, type AdminData, type Entry, type Section } from "@/lib/admin";
+import {
+  statuses,
+  money,
+  weight,
+  type Lang,
+  type Order,
+  tr,
+} from "@/lib/model";
+import { setStatus, erase, save, notes } from "@/app/admin-actions";
+import { Editor } from "./editor";
+import { Modal, Art } from "./ui";
+import "./dashboard.css";
+const icons = {
+  overview: LayoutDashboard,
+  products: Package,
+  orders: ShoppingBag,
+  customers: Users,
+  categories: Layers,
+  coupons: Ticket,
+  delivery_zones: Truck,
+  settings: Settings,
+  recipes: BookOpen,
+  banners: Picture,
+  instagram: Camera,
+};
+type Props = { l: Lang; data: AdminData };
+function Orders({
+  l,
+  data,
+  recent = false,
+}: {
+  l: Lang;
+  data: Order[];
+  recent?: boolean;
+}) {
+  const [q, search] = useState(""),
+    [state, filter] = useState(""),
+    [err, fail] = useState(false);
+  const list = data.filter(
+    (o) =>
+      (!state || o.status === state) &&
+      [o.id, o.shipping.name, o.shipping.phone, o.shipping.city]
+        .join(" ")
+        .toLowerCase()
+        .includes(q.toLowerCase()),
+  );
+  const t = tr(l),
+    label = (k: keyof typeof statuses) => t(statuses[k][0], statuses[k][1]);
+  const options = Object.keys(statuses).map((k) => (
+    <option key={k} value={k}>
+      {label(k as keyof typeof statuses)}
+    </option>
+  ));
+  function download() {
+    const rows = [
+      [
+        "ID",
+        "Date",
+        t("Nom", "الاسم"),
+        t("Téléphone", "الهاتف"),
+        t("Ville", "المدينة"),
+        t("Adresse", "العنوان"),
+        t("Produits", "المنتجات"),
+        "DH",
+        t("État", "الحالة"),
+      ],
+      ...list.map((o) => [
+        o.id,
+        o.created_at,
+        o.shipping.name,
+        o.shipping.phone,
+        o.shipping.city,
+        o.shipping.address,
+        o.items
+          .map((i) => i.quantity + " x " + i.name[l] + " " + weight(i.grams, l))
+          .join(", "),
+        String(o.total / 100),
+        label(o.status),
+      ]),
+    ];
+    const csv = rows
+      .map((row) =>
+        row
+          .map(
+            (value) =>
+              '"' +
+              value.replace(/^([\s]*[=+@-])/, "'$1").replaceAll('"', '""') +
+              '"',
+          )
+          .join(";"),
+      )
+      .join("\r\n");
+    const link = document.createElement("a");
+    link.href = URL.createObjectURL(
+      new Blob(["\ufeff" + csv], { type: "text/csv;charset=utf-8" }),
+    );
+    link.download = "commandes.csv";
+    link.click();
+    URL.revokeObjectURL(link.href);
+  }
+  return (
+    <div className="panel">
+      {!recent && (
+        <div className="between flex-wrap md:flex-nowrap mb-5">
+          <input
+            type="search"
+            aria-label={t("Rechercher", "بحث")}
+            placeholder={t(
+              "Référence, nom, ville…",
+              "المرجع أو الاسم أو المدينة",
+            )}
+            value={q}
+            onChange={(e) => search(e.target.value)}
+          />
+          <select
+            aria-label={t("Statut", "الحالة")}
+            value={state}
+            onChange={(e) => filter(e.target.value)}
+          >
+            <option value="">{t("Toutes", "الكل")}</option>
+            {options}
+          </select>
+          <button className="btn" disabled={!list.length} onClick={download}>
+            <Download size={18} />
+            CSV
+          </button>
+        </div>
+      )}
+      {err && (
+        <p role="alert">
+          {t("Impossible de modifier cette commande.", "تعذر تعديل الطلب.")}
+        </p>
+      )}
+      {!list.length && <p>{t("Aucune commande", "لا توجد طلبات")}</p>}
+      {list.map((o) => (
+        <details key={o.id}>
+          <summary>
+            {o.created_at.slice(0, 10)} · {o.shipping.name} · {money(o.total)} ·{" "}
+            {label(o.status)}
+          </summary>
+          <p className="break-all">{o.id}</p>
+          <p>
+            {o.shipping.phone} · {o.shipping.email} · {o.shipping.address},{" "}
+            {o.shipping.city}
+          </p>
+          <p>{o.shipping.notes}</p>
+          {o.items.map((i) => (
+            <div className="between" key={i.product + i.grams}>
+              {i.quantity} × {i.name[l]} {weight(i.grams, l)}{" "}
+              <span>{money(i.price * i.quantity)}</span>
+            </div>
+          ))}
+          <p>
+            {t("Livraison", "التوصيل")} {money(o.fee)} · {t("Remise", "الخصم")}{" "}
+            {money(o.discount)}
+          </p>
+          <form
+            className="flex gap-2 mt-4"
+            action={async (f) => {
+              const status = String(f.get("status"));
+              if (
+                ["cancelled", "delivered"].includes(status) &&
+                !confirm(
+                  t(
+                    "Ce statut est définitif. Continuer ?",
+                    "هذه الحالة نهائية. هل تريد المتابعة؟",
+                  ),
+                )
+              )
+                return;
+              fail(!(await setStatus(o.id, status)));
+            }}
+          >
+            <select
+              aria-label={t("État de la commande", "حالة الطلب")}
+              defaultValue={o.status}
+              name="status"
+              disabled={["delivered", "cancelled"].includes(o.status)}
+            >
+              {options}
+            </select>
+            <button
+              disabled={["delivered", "cancelled"].includes(o.status)}
+              className="btn"
+            >
+              {t("Valider", "تأكيد")}
+            </button>
+          </form>
+        </details>
+      ))}
+    </div>
+  );
+}
+function Overview({ l, data }: { l: Lang; data: AdminData }) {
+  const t = tr(l),
+    delivered = data.orders.filter((o) => o.status === "delivered"),
+    revenue = delivered.reduce((n, o) => n + o.total, 0);
+  const low = data.s.products.flatMap((p) =>
+    p.variants
+      .filter((v) => v.stock < 5)
+      .map((v) => p.name[l] + " · " + weight(v.grams, l) + " · " + v.stock),
+  );
+  const months = Array.from({ length: 6 }, (_, i) => {
+    const date = new Date();
+    date.setUTCDate(1);
+    date.setUTCMonth(date.getUTCMonth() - 5 + i);
+    const key = date.toISOString().slice(0, 7);
+    return {
+      key,
+      value: delivered
+        .filter((o) => o.created_at.startsWith(key))
+        .reduce((n, o) => n + o.total, 0),
+    };
+  });
+  return (
+    <>
+      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+        {[
+          [t("Ventes livrées", "مبيعات مسلمة"), money(revenue)],
+          [t("Commandes", "الطلبات"), data.orders.length],
+          [t("Clients", "العملاء"), data.customers.length],
+          [
+            t("Panier moyen livré", "متوسط الطلب المسلم"),
+            money(delivered.length ? revenue / delivered.length : 0),
+          ],
+        ].map(([k, v]) => (
+          <div className="panel" key={k}>
+            {k}
+            <h2 className="mt-3">{v}</h2>
+          </div>
+        ))}
+      </div>
+      <div className="two">
+        <div className="panel">
+          <h3>{t("Ventes mensuelles", "المبيعات الشهرية")}</h3>
+          {months.map((m) => (
+            <div key={m.key} className="flex gap-4 items-center mt-3">
+              <span>{m.key}</span>
+              <meter
+                className="grow min-w-0"
+                max={Math.max(1, ...months.map((m) => m.value))}
+                value={m.value}
+              />
+              {money(m.value)}
+            </div>
+          ))}
+        </div>
+        <div className="panel">
+          <h3>{t("Meilleures ventes", "الأكثر مبيعًا")}</h3>
+          {data.s.products
+            .filter((p) => p.sold)
+            .sort((a, b) => b.sold - a.sold)
+            .slice(0, 5)
+            .map((p) => (
+              <div className="between py-2" key={p.id}>
+                {p.name[l]} <strong>{p.sold}</strong>
+              </div>
+            ))}
+          <hr className="my-5" />
+          <h3>
+            {t("Stock faible", "مخزون منخفض")} ({low.length})
+          </h3>
+          {low.map((v) => (
+            <p key={v}>{v}</p>
+          ))}
+        </div>
+      </div>
+      <h3>{t("Dernières commandes", "آخر الطلبات")}</h3>
+      <Orders l={l} data={data.orders.slice(0, 6)} recent />
+    </>
+  );
+}
+export default function Dashboard({ data, l }: Props) {
+  const { s } = data,
+    t = tr(l),
+    [tab, change] = useState<Section>("overview"),
+    [item, edit] = useState<Entry | null>(null),
+    [result, report] = useState(""),
+    [q, find] = useState("");
+  const title = (k: Section) => t(tabs[k][0], tabs[k][1]);
+  const ok = (v: boolean) =>
+    report(
+      v
+        ? t("Enregistré", "تم الحفظ")
+        : t(
+            "Échec. Vérifiez les données ou les éléments liés.",
+            "فشل الحفظ. تحقق من البيانات والعناصر المرتبطة.",
+          ),
+    );
+  const entries: Entry[] =
+    tab === "delivery_zones"
+      ? s.zones
+      : tab === "coupons"
+        ? data.coupons
+        : tab === "overview" ||
+            tab === "customers" ||
+            tab === "settings" ||
+            tab === "orders"
+          ? []
+          : s[tab];
+  return (
+    <div className="dashboard">
+      <aside>
+        <Link href={"/" + l}>← Jawda Yadaouia</Link>
+        <nav>
+          {(Object.keys(tabs) as Section[]).map((k) => {
+            const Icon = icons[k];
+            return (
+              <button
+                key={k}
+                aria-pressed={tab === k}
+                onClick={() => {
+                  change(k);
+                  report("");
+                  find("");
+                }}
+              >
+                <Icon size={18} />
+                {title(k)}
+              </button>
+            );
+          })}
+        </nav>
+      </aside>
+      <main className="stack">
+        <div className="between">
+          <h1>{title(tab)}</h1>
+          <Link href={l === "fr" ? "/ar/admin" : "/fr/admin"}>
+            {t("العربية", "FR")}
+          </Link>
+        </div>
+        {s.demo && (
+          <p className="demo">
+            {t(
+              "Démonstration locale · Données temporaires",
+              "تجربة محلية · بيانات مؤقتة",
+            )}
+          </p>
+        )}
+        {result && <p role="status">{result}</p>}
+        {tab === "overview" ? (
+          <Overview l={l} data={data} />
+        ) : tab === "orders" ? (
+          <Orders l={l} data={data.orders} />
+        ) : tab === "customers" ? (
+          <div className="panel">
+            {data.customers.map((c) => (
+              <details key={c.id}>
+                <summary>
+                  {c.name} · {c.phone}
+                </summary>
+                {c.email}
+                <form
+                  className="stack"
+                  action={async (f) =>
+                    ok(await notes(c.id, String(f.get("notes"))))
+                  }
+                >
+                  <label>
+                    {t("Notes internes", "ملاحظات داخلية")}
+                    <textarea
+                      name="notes"
+                      maxLength={2000}
+                      defaultValue={c.notes}
+                    />
+                  </label>
+                  <button className="btn">{t("Enregistrer", "حفظ")}</button>
+                </form>
+              </details>
+            ))}
+          </div>
+        ) : tab === "settings" ? (
+          <div className="panel">
+            <Editor
+              item={{}}
+              section={tab}
+              s={s}
+              l={l}
+              close={() => ok(true)}
+            />
+          </div>
+        ) : (
+          <>
+            <div className="between">
+              <input
+                type="search"
+                aria-label={t("Rechercher", "بحث")}
+                placeholder={t("Rechercher", "بحث")}
+                value={q}
+                onChange={(e) => find(e.target.value)}
+              />
+              <button className="btn" onClick={() => edit({})}>
+                <Plus size={18} />
+                {t("Ajouter", "إضافة")}
+              </button>
+            </div>
+            {tab === "products" && (
+              <details className="panel">
+                <summary>
+                  {t("Importer un catalogue JSON", "استيراد قائمة JSON")}
+                </summary>
+                <p>
+                  {t(
+                    "100 fiches maximum. Les identifiants existants sont refusés. Prix en centimes.",
+                    "١٠٠ منتج كحد أقصى. لا تقبل المعرفات الموجودة. الأسعار بالسنتيم.",
+                  )}
+                </p>
+                <form
+                  className="stack"
+                  action={async (f) => {
+                    const file = f.get("file");
+                    if (!(file instanceof File) || file.size > 2000000)
+                      return ok(false);
+                    try {
+                      ok(await save("products", JSON.parse(await file.text())));
+                    } catch {
+                      ok(false);
+                    }
+                  }}
+                >
+                  <input type="file" name="file" required accept=".json" />
+                  <button className="btn">{t("Importer", "استيراد")}</button>
+                </form>
+              </details>
+            )}
+            <div className="panel">
+              {entries
+                .filter((e) =>
+                  (e.id + " " + e.name?.fr + " " + e.name?.ar)
+                    .toLowerCase()
+                    .includes(q.toLowerCase()),
+                )
+                .map((e) => (
+                  <div key={e.id} className="line">
+                    {(e.image || e.images) && (
+                      <div className="w-14">
+                        <Art className="photo" src={e.image ?? e.images?.[0]} />
+                      </div>
+                    )}
+                    <div className="grow">
+                      <strong>{e.name?.[l] ?? e.id}</strong>
+                      <p>
+                        {e.variants
+                          ?.map(
+                            (v) =>
+                              weight(v.grams, l) +
+                              " · " +
+                              money(v.sale ?? v.price) +
+                              " × " +
+                              v.stock,
+                          )
+                          .join(" / ")}
+                        {e.fee != null && money(e.fee)}
+                        {e.percent && e.percent + "%"}
+                        {e.active === false && t(" · Inactif", " · غير مفعل")}
+                      </p>
+                    </div>
+                    <button
+                      aria-label={t("Modifier", "تعديل")}
+                      onClick={() => edit(e)}
+                    >
+                      <Pencil size={18} />
+                    </button>
+                    <button
+                      aria-label={t("Supprimer", "حذف")}
+                      onClick={async () => {
+                        if (
+                          confirm(
+                            t("Confirmer la suppression de ", "هل تريد حذف ") +
+                              e.id +
+                              " ?",
+                          )
+                        )
+                          ok(await erase(tab, e.id!));
+                      }}
+                    >
+                      <Trash2 size={18} />
+                    </button>
+                  </div>
+                ))}
+            </div>
+            {item && (
+              <Modal wide title={title(tab)} close={() => edit(null)}>
+                <Editor
+                  section={tab}
+                  item={item}
+                  l={l}
+                  s={s}
+                  close={() => {
+                    edit(null);
+                    ok(true);
+                  }}
+                />
+              </Modal>
+            )}
+          </>
+        )}
+      </main>
+    </div>
+  );
+}

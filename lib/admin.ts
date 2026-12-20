@@ -1,0 +1,43 @@
+import { type Text, type Store, type Order, type Product } from "./model";
+export type AdminData = {
+  s: Store;
+  orders: Order[];
+  coupons: { id: string; percent: number; active: boolean }[];
+  customers: {
+    id: string;
+    name: string;
+    email: string;
+    phone: string;
+    notes: string;
+  }[];
+};
+export const tabs = {
+  overview: ["Vue générale", "نظرة عامة"],
+  products: ["Produits", "المنتجات"],
+  orders: ["Commandes", "الطلبات"],
+  customers: ["Clients", "العملاء"],
+  categories: ["Collections", "المجموعات"],
+  coupons: ["Codes promo", "رموز الخصم"],
+  delivery_zones: ["Livraison", "التوصيل"],
+  recipes: ["Recettes", "الوصفات"],
+  banners: ["Bannières", "اللافتات"],
+  instagram: ["Instagram", "إنستغرام"],
+  settings: ["Paramètres", "الإعدادات"],
+} as const;
+export type Section = keyof typeof tabs;
+export type Editable = Exclude<Section, "overview" | "orders" | "customers">;
+export type Entry = {
+  id?: string;
+  name?: Text;
+  image?: string;
+  category?: string;
+  position?: number;
+  percent?: number;
+  active?: boolean;
+  fee?: number;
+  url?: string;
+  ingredients?: Text;
+  steps?: Text;
+  minutes?: number;
+  products?: string[];
+} & Partial<Product>;
