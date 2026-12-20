@@ -12,6 +12,7 @@ export const contactSchema = z.object({
     .string()
     .trim()
     .max(32)
+    .refine((value) => !value || /[0-9٠-٩]/.test(value))
     .transform((value) =>
       value
         .replace(/[٠-٩]/g, (digit) => String(digit.charCodeAt(0) - 1632))

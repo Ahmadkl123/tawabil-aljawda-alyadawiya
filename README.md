@@ -31,7 +31,7 @@ Registration and media uploads require Supabase.
 Use a dedicated project. Inspect existing tables before running migrations.
 Apply only pending files in [supabase/migrations](supabase/migrations) once in
 filename order using a linked Supabase CLI. The cooperative project already
-has the four initial migrations. The last creates a restricted role named
+has the initial store and contact migrations. The backend migration creates a restricted role named
 `jawda_backend`. For a new installation, provision a unique password and enable
 LOGIN for this role separately. Keep the password out of SQL files, shell
 history, logs and source control. The connection uses the [Supabase root CA](https://supabase-downloads.s3-ap-southeast-1.amazonaws.com/prod/ssl/prod-ca-2021.crt)
@@ -68,6 +68,20 @@ See the [content and launch checklist](docs/launch.md) and
 [import template](docs/import-example.json) before accepting real orders.
 Configure cities and fees before testing checkout. Amounts in PostgreSQL and
 imports are MAD centimes. Order references expose only the current status.
+
+## Contact and inbox
+
+The French and Arabic Contact forms require an email and a message.
+Name and phone are optional. The server validates all fields, checks a
+honeypot and submits through the restricted database role. Only staff can
+open **Messages** or **الرسائل** in the dashboard. Use the email and phone
+links to reply. No customer message is forwarded automatically.
+
+The database accepts up to three messages per email in 15 minutes.
+On Vercel it also limits submissions to ten per network address in that
+window. The network identifier is a keyed digest. Set a server-only
+`CONTACT_RATE_SECRET` to keep it independent of database credential rotation.
+Outside Vercel the form ignores forwarding headers and uses the email limit.
 
 ## Verification
 

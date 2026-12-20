@@ -236,7 +236,9 @@ function Page({ path, s, l, user, category, query, status }: Props) {
         <div className="wrap grid gap-9 md:grid-cols-3">
           <div className="stack items-start">
             <Brand />
-            <a href={instagram}>@hanane_t_j_l</a>
+            <a href={instagram} dir="ltr">
+              @hanane_t_j_l
+            </a>
             {locale}
           </div>
           <div className="stack items-start">{links}</div>

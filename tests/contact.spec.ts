@@ -73,6 +73,27 @@ for (const lang of ["fr", "ar"] as const) {
     });
   }
 }
+test("interrupted submission preserves the message and allows a retry", async ({
+  page,
+}) => {
+  await page.goto("/ar/contact");
+  const form = page.locator(".contact-body form");
+  await form.locator('input[name="email"]').fill("retry@example.test");
+  await form.locator("textarea").fill("رسالة اختبار");
+  const button = form.getByRole("button");
+  await page.route("**/ar/contact", async (route) => {
+    if (route.request().method() !== "POST") return route.continue();
+    await expect(button).toBeDisabled();
+    await expect(form).toHaveAttribute("aria-busy", "true");
+    await route.abort("failed");
+  });
+  await button.click();
+  await expect(form.getByRole("alert")).toContainText("تعذر الإرسال");
+  await expect(form.locator("textarea")).toHaveValue("رسالة اختبار");
+  await page.unroute("**/ar/contact");
+  await button.click();
+  await expect(form.getByRole("status")).toContainText("تم إرسال");
+});
 test("contact honeypot, limits and admin-only inbox", async ({ page }) => {
   await page.goto("/fr/contact");
   const form = page.locator(".contact-body form");
