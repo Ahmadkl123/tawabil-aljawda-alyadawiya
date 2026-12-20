@@ -50,3 +50,16 @@ export async function getInbox(page: number) {
   );
   return { messages: rows.slice(0, 20), hasMore: rows.length > 20 };
 }
+
+export async function getSubscribers(page: number) {
+  await staff();
+  const offset = z.int().min(0).max(1000000).parse(page) * 20;
+  const rows = await query<{ email: string }>(
+    "select email from public.newsletter order by email limit 21 offset $1",
+    [offset],
+  );
+  return {
+    emails: rows.slice(0, 20).map((row) => row.email),
+    hasMore: rows.length > 20,
+  };
+}

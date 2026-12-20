@@ -146,6 +146,10 @@ test("Checkout and access boundaries", async (t) => {
     await db.exec("set role " + role);
     await assert.rejects(one("select * from orders"), /permission denied/);
     await assert.rejects(
+      one("select email from newsletter"),
+      /permission denied/,
+    );
+    await assert.rejects(
       one("select * from contact_messages"),
       /permission denied/,
     );

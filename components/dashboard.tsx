@@ -19,6 +19,7 @@ import {
   Layers,
   Camera,
   Inbox,
+  Mail,
 } from "lucide-react";
 import { tabs, type AdminData, type Entry, type Section } from "@/lib/admin";
 import {
@@ -41,6 +42,7 @@ const icons = {
   orders: ShoppingBag,
   customers: Users,
   messages: Inbox,
+  newsletter: Mail,
   categories: Layers,
   coupons: Ticket,
   delivery_zones: Truck,
@@ -321,6 +323,7 @@ export default function Dashboard({ data, l }: Props) {
         : tab === "overview" ||
             tab === "customers" ||
             tab === "messages" ||
+            tab === "newsletter" ||
             tab === "settings" ||
             tab === "reviews" ||
             tab === "orders"
@@ -371,7 +374,9 @@ export default function Dashboard({ data, l }: Props) {
         ) : tab === "orders" ? (
           <Orders l={l} data={data.orders} />
         ) : tab === "messages" ? (
-          <ContactInbox l={l} />
+          <ContactInbox key={tab} l={l} />
+        ) : tab === "newsletter" ? (
+          <ContactInbox key={tab} l={l} subscribers />
         ) : tab === "customers" ? (
           <div className="panel">
             {data.customers.map((c) => (

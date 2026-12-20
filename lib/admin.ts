@@ -26,6 +26,7 @@ export const tabs = {
   orders: ["Commandes", "الطلبات"],
   customers: ["Clients", "العملاء"],
   messages: ["Messages", "الرسائل"],
+  newsletter: ["Abonnés", "المشتركون"],
   categories: ["Collections", "المجموعات"],
   coupons: ["Codes promo", "رموز الخصم"],
   delivery_zones: ["Livraison", "التوصيل"],
@@ -37,7 +38,7 @@ export const tabs = {
 export type Section = keyof typeof tabs;
 export type Editable = Exclude<
   Section,
-  "overview" | "orders" | "customers" | "reviews" | "messages"
+  "overview" | "orders" | "customers" | "reviews" | "messages" | "newsletter"
 >;
 export type Entry = {
   id?: string;

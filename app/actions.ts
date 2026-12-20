@@ -86,13 +86,18 @@ on conflict do nothing returning id`,
   );
   return rows.length === 1;
 }
-export async function subscribe(email: string) {
-  if (!z.email().max(250).safeParse(email).success) return false;
-  await query(
-    "insert into newsletter(email) values($1) on conflict do nothing",
-    [email.toLowerCase()],
-  );
-  return true;
+export async function subscribe(email: string, website: string) {
+  const parsed = z.string().trim().max(250).pipe(z.email()).safeParse(email);
+  if (website !== "" || !parsed.success) return false;
+  try {
+    await query(
+      "insert into newsletter(email) values($1) on conflict do nothing",
+      [parsed.data.toLowerCase()],
+    );
+    return true;
+  } catch {
+    return false;
+  }
 }
 export async function login(
   email: string,

@@ -56,7 +56,9 @@ function Page({ path, s, l, user, category, query, status, grams }: Props) {
     [page, id] = path,
     router = useRouter(),
     b = useBag();
-  const [subscribed, done] = useState(false);
+  const [subscription, done] = useState<"idle" | "sending" | "saved" | "error">(
+    "idle",
+  );
   const alt = l === "fr" ? "ar" : "fr",
     bag = t("Panier", "السلة"),
     search = t("Rechercher", "بحث"),
@@ -259,15 +261,32 @@ function Page({ path, s, l, user, category, query, status, grams }: Props) {
                 "توصل بجديدنا عبر البريد الإلكتروني.",
               )}
             </p>
-            {subscribed ? (
+            {subscription === "saved" ? (
               <p role="status">{t("Inscription enregistrée", "تم التسجيل")}</p>
             ) : (
               <form
                 className="flex"
-                action={async (f) =>
-                  done(await subscribe(String(f.get("email"))))
-                }
+                method="post"
+                aria-busy={subscription === "sending"}
+                onSubmit={async (event) => {
+                  event.preventDefault();
+                  const f = new FormData(event.currentTarget);
+                  done("sending");
+                  try {
+                    done(
+                      (await subscribe(
+                        String(f.get("email")),
+                        String(f.get("website")),
+                      ))
+                        ? "saved"
+                        : "error",
+                    );
+                  } catch {
+                    done("error");
+                  }
+                }}
               >
+                <input hidden tabIndex={-1} autoComplete="off" name="website" />
                 <input
                   name="email"
                   required
@@ -276,10 +295,22 @@ function Page({ path, s, l, user, category, query, status, grams }: Props) {
                   type="email"
                   placeholder={t("Votre e-mail", "بريدك الإلكتروني")}
                 />
-                <button aria-label={t("S’inscrire", "اشترك")} className="p-3">
-                  <Arrow />
+                <button
+                  disabled={subscription === "sending"}
+                  aria-label={t("S’inscrire", "اشترك")}
+                  className="p-3"
+                >
+                  {subscription === "sending" ? "…" : <Arrow />}
                 </button>
               </form>
+            )}
+            {subscription === "error" && (
+              <p role="alert">
+                {t(
+                  "Inscription impossible. Vérifiez votre e-mail et réessayez.",
+                  "تعذر التسجيل. تحقق من بريدك الإلكتروني وحاول مجددًا.",
+                )}
+              </p>
             )}
           </div>
         </div>
