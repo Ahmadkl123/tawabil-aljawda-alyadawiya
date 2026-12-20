@@ -88,17 +88,17 @@ export function Support({
   message: string;
   floating?: boolean;
 }) {
-  const { s } = useShop();
+  const { s, t } = useShop();
   return s.settings.whatsapp ? (
     <a
       href={whatsapp(s.settings.whatsapp, message)}
       target="_blank"
       rel="noopener noreferrer"
       className={floating ? "floating" : "btn outline-btn"}
-      aria-label="WhatsApp"
+      aria-label={t("WhatsApp", "واتساب")}
     >
       <MessageCircle />
-      {!floating && "WhatsApp"}
+      {!floating && t("WhatsApp", "واتساب")}
     </a>
   ) : null;
 }

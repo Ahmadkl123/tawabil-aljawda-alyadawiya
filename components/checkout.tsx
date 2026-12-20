@@ -82,7 +82,7 @@ export function Cart({
         t("Commande de ", "طلب من ") + data.name,
         data.phone,
         ...lines,
-        "Total: " + money(total),
+        t("Total : ", "الإجمالي: ") + money(total),
         zone.name[l],
         data.address,
         data.notes,
@@ -337,7 +337,7 @@ export function Cart({
             {s.settings.whatsapp && (
               <button
                 className="btn outline-btn"
-                disabled={invalid || !zone}
+                disabled={invalid || !zone || isSubmitting}
                 onClick={handleSubmit((data) => order(data, true))}
               >
                 {t("Commander sur WhatsApp", "الطلب عبر واتساب")}
