@@ -68,7 +68,7 @@ export function Grid({
       <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-x-4 md:gap-x-6 gap-y-9">
         {products.map((p) => {
           const v = p.variants.find((x) => x.stock > 0) ?? p.variants[0],
-            link = url("/produit/" + p.id);
+            link = url("/produit/" + p.id + "?poids=" + v.grams);
           return (
             <article key={p.id} className="product">
               <div className="relative">
@@ -98,7 +98,7 @@ export function Grid({
                 <button
                   className="add"
                   aria-label={t("Ajouter au panier", "أضف إلى السلة")}
-                  disabled={!v.stock}
+                  disabled={(items[v.id] ?? 0) >= Math.min(v.stock, 99)}
                   onClick={() => {
                     change(v.id, (items[v.id] ?? 0) + 1, v.stock);
                     open("bag");
@@ -139,13 +139,25 @@ export function Counter({
     </div>
   );
 }
-export function Detail({ p, quick = false }: { p: Product; quick?: boolean }) {
+export function Detail({
+  p,
+  quick = false,
+  grams,
+}: {
+  p: Product;
+  quick?: boolean;
+  grams?: number;
+}) {
   const { l, t, url, open, s } = useShop(),
     router = useRouter();
   const [image, select] = useState(0),
     [zoom, enlarge] = useState(false),
     [qty, set] = useState(1),
-    [v, choose] = useState(p.variants.find((x) => x.stock) ?? p.variants[0]);
+    [selection, choose] = useState(grams);
+  const v =
+    p.variants.find((x) => x.grams === selection) ??
+    p.variants.find((x) => x.stock) ??
+    p.variants[0];
   const items = useBag((b) => b.items);
   useEffect(() => {
     if (!quick)
@@ -190,14 +202,23 @@ export function Detail({ p, quick = false }: { p: Product; quick?: boolean }) {
         </div>
         <div className="stack">
           <div className="flex justify-between items-center">
-            <h2>
-              <Link href={url("/produit/" + p.id)} onClick={() => open(null)}>
-                {p.name[l]}
-              </Link>
-            </h2>
+            {quick ? (
+              <h2>
+                <Link
+                  href={url("/produit/" + p.id + "?poids=" + v.grams)}
+                  onClick={() => open(null)}
+                >
+                  {p.name[l]}
+                </Link>
+              </h2>
+            ) : (
+              <h1>{p.name[l]}</h1>
+            )}
             <Like p={p} />
           </div>
-          <p>{p.name[l === "fr" ? "ar" : "fr"]}</p>
+          <p dir="auto" lang={l === "fr" ? "ar" : "fr"}>
+            {p.name[l === "fr" ? "ar" : "fr"]}
+          </p>
           <p>{p.description[l]}</p>
           <div className="text-xl">
             <Price v={v} />
@@ -209,7 +230,7 @@ export function Detail({ p, quick = false }: { p: Product; quick?: boolean }) {
                 key={x.id}
                 aria-pressed={x.id === v.id}
                 onClick={() => {
-                  choose(x);
+                  choose(x.grams);
                   set(1);
                 }}
               >
@@ -218,7 +239,11 @@ export function Detail({ p, quick = false }: { p: Product; quick?: boolean }) {
             ))}
           </div>
           <div className="flex items-center gap-3">
-            <Counter qty={qty} max={v.stock - (items[v.id] ?? 0)} set={set} />
+            <Counter
+              qty={qty}
+              max={Math.min(v.stock, 99) - (items[v.id] ?? 0)}
+              set={set}
+            />
             {v.stock ? t("En stock", "متوفر") : t("Épuisé", "نفد")}
           </div>
           <button
@@ -304,8 +329,8 @@ export function Catalog({
         (!weightFilter || v.grams === weightFilter) &&
         (!stock || v.stock > 0) &&
         (!promo || v.sale) &&
-        price(v) >= Number(min) * 100 &&
-        (!max || price(v) <= Number(max) * 100),
+        price(v) >= Math.round(Number(min) * 100) &&
+        (!max || price(v) <= Math.round(Number(max) * 100)),
     );
     return variants.length ? [{ ...p, variants }] : [];
   });

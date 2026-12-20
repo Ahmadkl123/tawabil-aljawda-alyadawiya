@@ -7,7 +7,7 @@ import Shop from "@/components/shop";
 export const dynamic = "force-dynamic";
 type Props = {
   params: Promise<{ lang: Lang; path?: string[] }>;
-  searchParams: Promise<{ categorie?: string; q?: string }>;
+  searchParams: Promise<{ categorie?: string; q?: string; poids?: string }>;
 };
 const pages: Record<string, [string, string]> = {
   produits: ["Nos produits", "منتجاتنا"],
@@ -65,7 +65,7 @@ export async function generateMetadata({ params }: Props) {
 export default async function Page({ params, searchParams }: Props) {
   const { lang: l, path = [] } = await params,
     [page, id] = path,
-    { categorie, q } = await searchParams;
+    { categorie, q, poids } = await searchParams;
   const s = await store(),
     p = s.products.find((p) => p.id === id),
     r = s.recipes.find((r) => r.id === id);
@@ -126,6 +126,11 @@ export default async function Page({ params, searchParams }: Props) {
         user={user}
         category={typeof categorie === "string" ? categorie : ""}
         query={typeof q === "string" ? q : ""}
+        grams={
+          typeof poids === "string" && /^\d{1,6}$/.test(poids)
+            ? Number(poids)
+            : undefined
+        }
         status={status}
       />
     </>

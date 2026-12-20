@@ -35,6 +35,7 @@ type Props = {
   user: Account | null;
   category: string;
   query: string;
+  grams?: number;
   status: keyof typeof statuses | null;
 };
 export default function Shop(props: Props) {
@@ -50,7 +51,7 @@ export default function Shop(props: Props) {
     </MotionConfig>
   );
 }
-function Page({ path, s, l, user, category, query, status }: Props) {
+function Page({ path, s, l, user, category, query, status, grams }: Props) {
   const { t, url, open, panel } = useShop(),
     [page, id] = path,
     router = useRouter(),
@@ -194,7 +195,11 @@ function Page({ path, s, l, user, category, query, status }: Props) {
               />
             )}
             {page === "produit" && (
-              <Detail p={s.products.find((p) => p.id === id)!} />
+              <Detail
+                key={id + ":" + grams}
+                grams={grams}
+                p={s.products.find((p) => p.id === id)!}
+              />
             )}
             {page === "recettes" &&
               (id ? (
