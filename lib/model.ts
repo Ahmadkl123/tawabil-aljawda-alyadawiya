@@ -116,7 +116,7 @@ export type Profile = {
   email: string;
 };
 export type Account = {
-  profile: Profile;
+  profile: Partial<Omit<Profile, "id">>;
   addresses: { city: string; address: string; id: string }[];
   orders: Order[];
   favorites: string[];

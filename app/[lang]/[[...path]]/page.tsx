@@ -24,7 +24,7 @@ const pages: Record<string, [string, string]> = {
 export async function generateMetadata({ params }: Props) {
   const { lang: l, path = [] } = await params,
     [page, id] = path,
-    s = await store();
+    s = await store(false, !page);
   const p =
       page === "produit" ? s.products.find((p) => p.id === id) : undefined,
     r = page === "recettes" ? s.recipes.find((r) => r.id === id) : undefined;
@@ -80,7 +80,7 @@ export default async function Page({ params, searchParams }: Props) {
   const { lang: l, path = [] } = await params,
     [page, id] = path,
     { categorie, q, poids } = await searchParams;
-  const s = await store(),
+  const s = await store(false, !page),
     p = s.products.find((p) => p.id === id),
     r = s.recipes.find((r) => r.id === id);
   const status = page === "confirmation" ? await track(id) : null;
@@ -118,7 +118,7 @@ export default async function Page({ params, searchParams }: Props) {
             recipeInstructions: r.steps[l].split("\n"),
           }
         : null;
-  const user = await account(await identity(), page === "compte");
+  const user = await account(await identity(), page);
 
   return (
     <>

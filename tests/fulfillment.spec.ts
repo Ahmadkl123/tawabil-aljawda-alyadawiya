@@ -16,6 +16,10 @@ test("signed-in order, fulfillment, CSV and verified review moderation", async (
   await page.getByRole("button", { name: "Enregistrer", exact: true }).click();
   await expect(page.getByText("Enregistré", { exact: true })).toBeVisible();
   await page.goto("/fr/produit/cumin");
+  // The account remains signed in without embedding saved addresses in public pages.
+  await expect(page.locator("main h1")).toBeVisible();
+  expect(await page.content()).not.toContain("Adresse locale");
+  expect(await page.content()).not.toContain("Test Livraison");
   const favorite = page.locator("main .heart").first();
   await favorite.click();
   await expect(favorite).toHaveAttribute("aria-pressed", "true");

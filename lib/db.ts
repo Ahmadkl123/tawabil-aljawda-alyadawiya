@@ -5,7 +5,14 @@ import { readFile, readdir } from "node:fs/promises";
 import type { PGlite } from "@electric-sql/pglite";
 import { cache } from "react";
 import { contactWhatsApp } from "./contact";
-import type { Store, Product, Account, Order, Settings } from "./model";
+import type {
+  Store,
+  Product,
+  Account,
+  Order,
+  Settings,
+  Profile,
+} from "./model";
 export const demo =
   !process.env.DATABASE_URL &&
   !process.env.VERCEL &&
@@ -66,53 +73,65 @@ export async function query<T>(
   const pool = (state.shopPool ??= connect(process.env.DATABASE_URL));
   return Array.from(await pool.unsafe(sql, params)) as unknown as T[];
 }
-export const store = cache(async (admin = false): Promise<Store> => {
-  const [
-    products,
-    categories,
-    recipes,
-    zones,
-    settings,
-    instagram,
-    banners,
-    reviews,
-  ] = await Promise.all([
-    query<Product>(
-      `select p.*, p.created_at::text as created_at,
+export const store = cache(
+  async (admin = false, home = false): Promise<Store> => {
+    const [
+      products,
+      categories,
+      recipes,
+      zones,
+      settings,
+      instagram,
+      banners,
+      reviews,
+    ] = await Promise.all([
+      query<Product>(
+        `select p.*, p.created_at::text as created_at,
  coalesce((select jsonb_agg(v order by v.grams) from product_variants v where v.product=p.id),'[]') variants,
  coalesce((select jsonb_agg(url order by position) from product_images where product=p.id),'[]') images,
  (select coalesce(sum(quantity),0)::int from order_items i join orders o on o.id=i.order_id where i.product=p.id and o.status='delivered') sold
  from products p where p.active or $1 order by p.created_at desc`,
-      [admin],
-    ),
-    query<Store["categories"][number]>(
-      "select * from categories order by position,id",
-    ),
-    query<Store["recipes"][number]>("select * from recipes order by id"),
-    query<Store["zones"][number]>("select * from delivery_zones order by id"),
-    query<{ data: Settings; free_at: number | null }>("select * from settings"),
-    query<Store["instagram"][number]>("select * from instagram order by id"),
-    query<Store["banners"][number]>("select * from banners order by id"),
-    query<Store["reviews"][number]>(
-      "select r.author,r.body,r.rating from reviews r join orders o on o.id=r.order_id where verified and o.status='delivered' and exists(select from order_items i where i.order_id=o.id and i.product=r.product)",
-    ),
-  ]);
-  return {
-    demo,
-    products,
-    categories,
-    recipes,
-    zones,
-    settings: {
-      ...settings[0].data,
-      whatsapp: settings[0].data.whatsapp || contactWhatsApp,
-    },
-    free: settings[0].free_at,
-    instagram,
-    banners,
-    reviews,
-  };
-});
+        [admin],
+      ),
+      query<Store["categories"][number]>(
+        "select * from categories order by position,id",
+      ),
+      query<Store["recipes"][number]>("select * from recipes order by id"),
+      query<Store["zones"][number]>("select * from delivery_zones order by id"),
+      query<{ data: Settings; free_at: number | null }>(
+        "select * from settings",
+      ),
+      admin || home
+        ? query<Store["instagram"][number]>(
+            "select * from instagram order by id",
+          )
+        : [],
+      admin || home
+        ? query<Store["banners"][number]>("select * from banners order by id")
+        : [],
+      home
+        ? query<Store["reviews"][number]>(
+            "select r.author,r.body,r.rating from reviews r join orders o on o.id=r.order_id where verified and o.status='delivered' and exists(select from order_items i where i.order_id=o.id and i.product=r.product) order by o.created_at desc, r.id limit 6",
+          )
+        : [],
+    ]);
+    return {
+      demo,
+      products,
+      categories,
+      recipes,
+      zones,
+      settings: {
+        ...settings[0].data,
+        whatsapp: settings[0].data.whatsapp || contactWhatsApp,
+      },
+      free: settings[0].free_at,
+      instagram,
+      banners,
+      reviews,
+    };
+  },
+);
 export async function orders(owner?: string) {
   return query<Order>(
     `select o.id,o.status,o.shipping,o.total,o.subtotal,o.fee,o.discount,o.created_at::text,
@@ -121,22 +140,32 @@ export async function orders(owner?: string) {
   );
 }
 export async function account(
-  profile: Account["profile"] | null,
-  includeHistory = false,
+  profile: Profile | null,
+  page?: string,
 ): Promise<Account | null> {
   if (!profile) return null;
+  const needsContact = page === "compte" || page === "commande";
   const [addresses, history, likes] = await Promise.all([
-    query<Account["addresses"][number]>(
-      "select id,city,address from addresses where owner=$1",
-      [profile.id],
-    ),
-    includeHistory ? orders(profile.id) : [],
+    needsContact
+      ? query<Account["addresses"][number]>(
+          "select id,city,address from addresses where owner=$1",
+          [profile.id],
+        )
+      : [],
+    page === "compte" ? orders(profile.id) : [],
     query<{ product: string }>("select product from wishlists where owner=$1", [
       profile.id,
     ]),
   ]);
   return {
-    profile,
+    profile: needsContact
+      ? {
+          name: profile.name,
+          phone: profile.phone,
+          email: page === "commande" ? profile.email : undefined,
+          is_admin: page === "compte" ? profile.is_admin : undefined,
+        }
+      : {},
     addresses,
     orders: history,
     favorites: likes.map((x) => x.product),
