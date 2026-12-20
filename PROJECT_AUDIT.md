@@ -12,6 +12,63 @@ The baseline score is **57.4%**. Each of the 27 requested areas gets equal weigh
 - **M** Missing
 - **B** Blocked by missing business information or credentials
 
+## Current assessment after remediation
+
+**78.7% weighted completion** using the same rubric as the baseline. Calculation is (15 + 7 × 0.75 + 2 × 0.5) / 27. **15 of 27 areas** passed their functional checks, 7 have verification gaps, 2 remain partial and 3 are blocked. No wholly missing area remains. The baseline and its original issues are preserved below for comparison.
+
+The functional grades cover the implementation in the environments stated. For example, catalog behavior can pass using isolated fixtures while real merchandise is blocked. Neither this score nor passing CI is a go-live decision.
+
+| # | Area | Grade | Current evidence and open work |
+|---|---|---|---|
+|1|Identity and About|B|Owner-supplied logo, history and team materials still required. Preserve the current text fallback until approved.|
+|2|Photography|B|No real product or packaging assets in the repository or shop bucket. No assets inferred from social media.|
+|3|Catalog and categories|F|Both category links and catalog drawer lead to filtered results. Detail, quick view, zoom, availability and related recipe items exercised with fixtures.|
+|4|Variants, MAD and inventory|F|Verified price rejection, stock caps, stale-edit detection, weight switching, cancellation and cleanup. Migration 20261220225439 prevents deleting reserved SKUs while allowing edits that retain them. Live inventory remains empty.|
+|5|Home and responsive design|I|Corrected sprite coordinates in RTL and stopped mirroring uploaded campaign artwork. Rechecked desktop and mobile layouts. Owner-provided imagery and physical devices pending.|
+|6|French and Arabic RTL|I|Localized route states, dialog names, navigation and admin fields. Keyboard skip link, direction, language preference and both 404 pages checked. Native-language editorial review pending.|
+|7|Search and filters|F|Tested paging, Arabic search, category, weight, price boundaries, combined promotion and stock, sort controls and filtered weight on detail. Product uses the selected gram value if available.|
+|8|Cart and wishlist|F|Verified guest and account favorites, recent items, cart count, mobile removal, overstock adjustment, quantity limits, persistence, coupon rejection and discount totals.|
+|9|Guest and signed-in COD|F|Reproduced then fixed missing city after refresh. Guest and saved-address orders reached confirmation. Server repriced and atomically adjusted inventory in isolation. No hosted purchases.|
+|10|Tracking|F|Unknown and valid UUID lookups tested through the Arabic form. Signed-in history and staff status updates exercised.|
+|11|WhatsApp|F|Approved fallback now applies across storefront, detail and checkout. Intercepted both language drafts in Chrome and verified number, customer, city, address, weight, quantity and total. External delivery outside scope.|
+|12|Customer authentication|I|Auth settings endpoint returned 200 with email and signup available. Saved address, profile and wishlist passed under preview identity. No live confirmation email or second customer session tested.|
+|13|Admin access|I|Redirect, preview login and logout and SQL denial tests passed. Hosted application role cannot grant admin or delete orders. No hosted staff user available.|
+|14|Dashboard and analytics|F|Verified delivered revenue, order and customer counts, average basket, monthly value and best seller using a single isolated sale. Inspected low-stock and recent-order sections. Tested order search, filtering, CSV download and status transitions.|
+|15|Catalog and inventory administration|I|Stock editing and import rollback passed. New records can no longer overwrite existing coupons, collections, zones, recipes, banners or gallery links. Verified duplicate coupon rejection and explicit edit. Live multi-image uploads and complete content CRUD coverage pending.|
+|16|Contact and inbox|F|Hosted restricted-role write and read succeeded inside a rollback transaction. Confirmed no test message persisted. Browser and local SQL suite exercised form, inbox and throttles.|
+|17|Customer reviews|F|Delivery-gated submission and staff publication remain green. Homepage now loads up to six verified reviews, most recent orders first.|
+|18|Recipes|F|Verified listing, detail, instructions and related add-to-cart in both languages. Confirmed localized empty states against the hosted empty catalog. Official recipes still required.|
+|19|Instagram|F|Manual integration tested with the approved profile URL and isolated preview media. Invalid host rejected. Added, displayed and removed the gallery entry locally. No Meta connection required for this mode.|
+|20|Supabase PostgreSQL|F|TLS pooler read and rollback write verified. Hosted counts after testing were zero products, zones, orders, contact messages and subscribers.|
+|21|Supabase Storage|I|Confirmed 8 MiB shop bucket, four image MIME types and staff-only insertion via authenticated profile. Await staff and customer sessions for upload and denial testing.|
+|22|Migrations and RLS|F|Six migration versions matched after remediation. Replayed all locally. Hosted deferred guard enabled with no anonymous execute grant. RLS and grants reviewed separately.|
+|23|Security|P|Restricted customer payloads to account and checkout, kept subscriber pages behind staff(), tested public-role denial, and checked dependencies. Two platform function warnings and real-session checks remain.|
+|24|SEO and accessibility|I|Runtime robots, localized canonical and alternate URLs, OG locale, heading structure and private URL exclusion tested. Preview noindex passed. Public rich-result validation, assistive technology and real content checks remain.|
+|25|Performance|P|Skipped editorial queries away from home, reduced account data and loaded only IDs for the sitemap. Public product lists and admin order history still scale with total dataset. No live field data.|
+|26|Git and CI|F|Added read-only CI for pushes, PRs and manual runs with Node 22 and isolated Chromium. Checked GitHub job steps and synchronized both heads after each milestone.|
+|27|Production readiness|B|Release still requires approved assets, operational data, hosted staff access, policies, domain, staging acceptance and explicit publication approval.|
+
+### Additional acceptance checks
+
+- The newsletter now handles errors and retries, ignores duplicate addresses case-insensitively and checks a honeypot. Staff can inspect 20 addresses per page. Guest responses do not include subscriber addresses. Tested both languages, rejection, retry, duplicate, staff list and SQL access controls. No mailing provider connected.
+- Terms, live pricing, delivery fees and food information cannot be derived from the preview. No orders, reviews, subscribers or inventory were seeded on the hosted project. No publication, external messages or payment processing occurred.
+- The original exact brand artwork and live catalog are missing. The manual social gallery is the specified fallback. Credential-dependent tests include real Supabase registration, email delivery, separate customer sessions and Storage writes. Online payment is outside the approved COD launch scope. A provider-specific payment adapter and webhook flow are absent.
+
+### Final validation
+
+| Check | Result |
+|---|---|
+| ESLint and TypeScript | Passed with no findings after excluding the external local Modernize runtime from project lint. |
+| npm audit --omit=dev | Zero known production dependency vulnerabilities in the registry response at audit time. |
+| npm run dbtest | 1/1 database suite passed with six migrations, permission denials and transactional inventory assertions. |
+| npm run build | Passed. Both robots and sitemap are dynamic. Parent lockfile warning remains external to the repository. |
+| npm test | 23/23 Playwright tests passed in Chrome. Final run used a 30 second per-test timeout. Test data stayed in PGlite. |
+| Loopback smoke checks | 48/48 HTTP 200. Home, Contact, Recipes, Catalog, Account and About in both database modes at FR 375/1440 and AR 390/1280. Correct direction, heading present, no horizontal overflow, correct support target and noindex. Reviewed home and Contact screenshots again. |
+| Hosted integration | Auth endpoint, restricted grants and contact rollback passed. No real customer account or public launch. |
+| GitHub Actions | Application and test revision `caff336` passed on [main](https://github.com/Ahmadkl123/tawabil-aljawda-alyadawiya/actions/runs/50692591669) and [codex/spice-catalog](https://github.com/Ahmadkl123/tawabil-aljawda-alyadawiya/actions/runs/50692589024). Superseded intermediate workflows can be cancelled by branch concurrency. |
+
+The checks use a single Playwright worker. The suite uses the preview account and controlled fixture data. The device checks used desktop Chrome with different viewport widths. Safari, Firefox, real mobile devices and authenticated Supabase Storage uploads still require independent acceptance.
+
 ## Findings before remediation
 
 | # | Area | Grade | Observed evidence and limitations |
@@ -44,7 +101,7 @@ The baseline score is **57.4%**. Each of the 27 requested areas gets equal weigh
 |26|Git and CI|M|Both heads equal and worktree clean. No tracked Actions workflow at baseline.|
 |27|Production readiness|B|Build succeeds. No sellable inventory, delivery zones, administrator, approved launch domain or release authorization.|
 
-## Reproduction and tests
+## Baseline reproduction and tests
 
 - Ran npm scripts on Node 20.20.2 with Next.js 16.5.3. Lint exited 0 with four unused-variable warnings in the local Modernize runtime. Type generation and strict TypeScript passed. Production webpack build passed with an unrelated parent lockfile warning.
 - Database suite passed 1/1. It replays migrations in an in-memory PostgreSQL engine with simulated auth and storage schemas. It tests backend and client grants, import rollback, order totals, discount codes, stock, free shipping, idempotency, cancellation and contact throttles.
@@ -54,8 +111,8 @@ The baseline score is **57.4%**. Each of the 27 requested areas gets equal weigh
 
 ## Security and operational risks
 
-1. Pending orders require the original SKU for cancellation. Preserve referenced variants until fulfillment or cancellation. A sale must remain atomic under concurrent changes.
-2. Supabase security advisor reported two EXECUTE warnings for the pre-existing public.rls_auto_enable event trigger function (anonymous and authenticated). It returns event_trigger. Review platform ownership and grants separately. No evidence of exposure of shop rows. Performance advisor reported nine unused indexes on empty tables. Retain them pending traffic.
+1. **Fixed.** Pending orders require the original SKU for cancellation. A deferred database guard rejects its removal while allowing normal same-weight edits.
+2. Supabase security advisor reported two EXECUTE warnings for the pre-existing public.rls_auto_enable event trigger function (anonymous and authenticated). It returns event_trigger, is owned by postgres and is bound to one event trigger. I left the database-wide hook unchanged. Review grants with the database owner. No evidence of exposure of shop rows. Performance advisor reported nine unused indexes on empty tables. Retain them pending traffic.
 3. The backend role can access rows across customers. Each handler must enforce owner or staff scope. Keep its password and session material server-side. Validate real customer, staff and anonymous boundaries before opening access. Use only public marketing assets in the public bucket.
 4. Contact source throttling depends on the trusted Vercel header. Configure equivalent edge controls elsewhere. Review abuse controls for guest orders and newsletter submissions, retention, monitoring, restore procedures and email verification before launch.
 
@@ -70,8 +127,8 @@ The baseline score is **57.4%**. Each of the 27 requested areas gets equal weigh
 
 ## Priorities
 
-**P0** Fix checkout rehydration and stock integrity. Resolve launch inputs, staff access and staging checks before accepting orders.
+**P0 before accepting orders** Resolve launch inputs, staff access and staging checks. Checkout rehydration and stock integrity regressions are now covered.
 
-**P1** Restore WhatsApp across the store, fix RTL media and localization, retain variant selection, handle empty states, verify tracking and add CI.
+**P1 before release** Review event-trigger grants with the database owner, test real identities, review consent and rate limits, complete mobile accessibility and editorial checks. WhatsApp, RTL media, variant selection, recipes, tracking and CI have been addressed.
 
-**P2** Improve metadata, keyboard navigation, media delivery, analytics coverage and data loading. Reassess with a realistic approved catalog and measured traffic.
+**P2 with approved content** Measure query plans and page weight under representative load. Paginate large staff datasets on the server and verify CDN image sizing with real packaging. Review analytics against reconciled sales and test restoration.

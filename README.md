@@ -31,7 +31,7 @@ Registration and media uploads require Supabase.
 Use a dedicated project. Inspect existing tables before running migrations.
 Apply only pending files in [supabase/migrations](supabase/migrations) once in
 filename order using a linked Supabase CLI. The cooperative project already
-has the initial store and contact migrations. The backend migration creates a restricted role named
+has the store, contact and reserved-variant migrations. The backend migration creates a restricted role named
 `jawda_backend`. For a new installation, provision a unique password and enable
 LOGIN for this role separately. Keep the password out of SQL files, shell
 history, logs and source control. The connection uses the [Supabase root CA](https://supabase-downloads.s3-ap-southeast-1.amazonaws.com/prod/ssl/prod-ca-2021.crt)
@@ -84,6 +84,12 @@ window. The network identifier is a keyed digest. Set a server-only
 Outside Vercel the form ignores forwarding headers and uses the email limit.
 
 ## Verification
+
+See [PROJECT_AUDIT.md](PROJECT_AUDIT.md) for the audited baseline, fixes,
+test scope and release blockers. GitHub Actions runs the checks below on
+main, codex branches and pull requests without hosted database secrets.
+The workflow does not deploy. The sitemap and indexing require an HTTPS
+SITE_URL outside of demo mode and a production environment on Vercel.
 
 ```sh
 npm run lint
