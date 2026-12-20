@@ -15,6 +15,19 @@ test("Checkout and access boundaries", async (t) => {
   ])
     await db.exec(await readFile(file, "utf8"));
   const one = async (sql, args) => (await db.query(sql, args)).rows[0];
+  await db.exec("set role jawda_backend");
+  await assert.rejects(
+    one("update profiles set is_admin=true"),
+    /permission denied/,
+  );
+  await assert.rejects(
+    one("update orders set subtotal=1"),
+    /permission denied/,
+  );
+  await assert.rejects(one("delete from orders"), /permission denied/);
+  await one(
+    "insert into newsletter(email) values('example@example.test') on conflict do nothing",
+  );
   assert.equal(
     (
       await one(
@@ -75,6 +88,7 @@ test("Checkout and access boundaries", async (t) => {
   await db.exec("update settings set free_at=1600");
   await buy(1, 1600);
   assert.equal(await stock(), 11);
+  await db.exec("reset role");
   for (const role of ["anon", "authenticated"]) {
     await db.exec("set role " + role);
     await assert.rejects(one("select * from orders"), /permission denied/);
