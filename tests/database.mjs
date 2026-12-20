@@ -78,12 +78,31 @@ test("Checkout and access boundaries", async (t) => {
   assert.equal(await stock(), 10);
   assert.equal((await one("select total from orders")).total, 4880);
   assert.equal((await one("select price from order_items")).price, 1600);
+  await assert.rejects(
+    one("delete from product_variants where id='paprika-100'"),
+    /variant reserved/,
+  );
+  await assert.rejects(
+    one("delete from products where id='paprika'"),
+    /variant reserved/,
+  );
+  // Normal edits replace all rows inside the same transaction.
+  await db.exec(`
+    begin;
+    with retained as (delete from product_variants where id='paprika-100' returning *)
+    insert into product_variants select * from retained;
+    commit;
+  `);
+  assert.equal(await stock(), 10);
   await db.query("select update_status($1,'cancelled')", [ref]);
   await db.query("select update_status($1,'cancelled')", [ref]);
   assert.equal(await stock(), 12);
   await assert.rejects(
     db.query("select update_status($1,'confirmed')", [ref]),
     /closed/,
+  );
+  await db.exec(
+    "begin; delete from product_variants where id='paprika-100'; set constraints all immediate; rollback;",
   );
   await db.exec("update settings set free_at=1600");
   await buy(1, 1600);
