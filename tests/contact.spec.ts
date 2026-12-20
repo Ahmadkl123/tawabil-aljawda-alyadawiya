@@ -8,6 +8,7 @@ for (const lang of ["fr", "ar"] as const) {
       await page.goto("/" + lang + "/contact");
       const section = page.locator(".contact-page");
       const form = section.locator("form");
+      await expect(form).toHaveAttribute("method", "post");
       await expect(section.locator("h1")).toHaveText(
         ar ? "اتصل بنا" : "Contactez-nous",
       );

@@ -161,7 +161,7 @@ export function ContactPage() {
       </section>
       <section className="contact-body" aria-labelledby="contact-heading">
         <h2 id="contact-heading">{t("Contact", "تواصل معنا")}</h2>
-        <form
+        <form method="post"
           onSubmit={submit}
           noValidate
           aria-busy={isSubmitting}
