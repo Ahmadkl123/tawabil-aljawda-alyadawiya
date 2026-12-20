@@ -9,12 +9,28 @@ test("signed-in order, fulfillment, CSV and verified review moderation", async (
     .fill(process.env.DEMO_ADMIN_PASSWORD!);
   await page.getByRole("button", { name: "Connexion" }).click();
   await expect(page.getByText("Administration", { exact: true })).toBeVisible();
-  await page.goto("/fr/produit/cumin");
-  await page.getByRole("button", { name: "Acheter maintenant" }).click();
-  await page.getByLabel("Ville de livraison").selectOption("rabat");
   await page.getByLabel("Nom complet").fill("Test Livraison");
   await page.getByLabel("Téléphone").fill("0600000000");
-  await page.getByLabel("Adresse de livraison").fill("Adresse locale");
+  await page.getByLabel("Ville").selectOption("rabat");
+  await page.getByLabel("Nouvelle adresse").fill("Adresse locale");
+  await page.getByRole("button", { name: "Enregistrer", exact: true }).click();
+  await expect(page.getByText("Enregistré", { exact: true })).toBeVisible();
+  await page.goto("/fr/produit/cumin");
+  const favorite = page.locator("main .heart").first();
+  await favorite.click();
+  await expect(favorite).toHaveAttribute("aria-pressed", "true");
+  await page.goto("/ar/favoris");
+  await expect(page.locator("article")).toHaveCount(1);
+  await page.locator("article .heart").click();
+  await expect(page.locator("article")).toHaveCount(0);
+  await page.goto("/fr/produit/cumin");
+  await page.getByRole("button", { name: "Acheter maintenant" }).click();
+  await page.getByRole("button", { name: "Adresse locale" }).click();
+  await expect(page.getByLabel("Ville de livraison")).toHaveValue("rabat");
+  await expect(page.getByLabel("Nom complet")).toHaveValue("Test Livraison");
+  await expect(page.getByLabel("Adresse de livraison")).toHaveValue(
+    "Adresse locale",
+  );
   await page.getByRole("button", { name: "Confirmer la commande" }).click();
   await expect(
     page.getByRole("heading", { name: "Commande enregistrée" }),
@@ -30,6 +46,15 @@ test("signed-in order, fulfillment, CSV and verified review moderation", async (
     .filter({ hasText: "Test Livraison" })
     .first()
     .click();
+  for (const [state, label] of [
+    ["confirmed", "Confirmée"],
+    ["preparing", "En préparation"],
+    ["sent", "Expédiée"],
+  ]) {
+    await page.getByLabel("État de la commande").first().selectOption(state);
+    await page.getByRole("button", { name: "Valider" }).first().click();
+    await expect(page.locator("summary").first()).toContainText(label);
+  }
   await page
     .getByLabel("État de la commande")
     .first()
@@ -37,7 +62,22 @@ test("signed-in order, fulfillment, CSV and verified review moderation", async (
   page.once("dialog", (dialog) => dialog.accept());
   await page.getByRole("button", { name: "Valider" }).first().click();
   await expect(page.locator("summary").first()).toContainText("Livrée");
+  await page.getByLabel("Statut", { exact: true }).selectOption("pending");
+  await expect(page.getByText("Aucune commande")).toBeVisible();
+  await page.getByRole("button", { name: "Vue générale" }).click();
+  await expect(page.locator(".panel h2")).toHaveText([
+    "43 DH",
+    "1",
+    "1",
+    "43 DH",
+  ]);
+  await expect(page.locator("meter").last()).toHaveAttribute("value", "4300");
+  await expect(
+    page.locator(".panel").filter({ hasText: "Meilleures ventes" }),
+  ).toContainText("Cumin moulu");
   await page.goto("/fr/compte");
+  await page.getByRole("button", { name: "Supprimer" }).click();
+  await expect(page.getByRole("button", { name: "Supprimer" })).toHaveCount(0);
   await page.locator("summary").first().click();
   await page.getByLabel("Pseudonyme public").fill("Test");
   await page.getByLabel("Votre avis").fill("Texte temporaire de test");
