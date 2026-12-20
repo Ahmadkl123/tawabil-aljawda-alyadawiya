@@ -94,6 +94,7 @@ export async function orders(owner?: string) {
 }
 export async function account(
   profile: Account["profile"] | null,
+  includeHistory = false,
 ): Promise<Account | null> {
   if (!profile) return null;
   const [addresses, history, likes] = await Promise.all([
@@ -101,7 +102,7 @@ export async function account(
       "select id,city,address from addresses where owner=$1",
       [profile.id],
     ),
-    orders(profile.id),
+    includeHistory ? orders(profile.id) : [],
     query<{ product: string }>("select product from wishlists where owner=$1", [
       profile.id,
     ]),

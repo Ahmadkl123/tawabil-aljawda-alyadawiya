@@ -104,8 +104,8 @@ export default async function Page({ params, searchParams }: Props) {
             recipeInstructions: r.steps[l].split("\n"),
           }
         : null;
-  const user = await account(await identity());
-  if (user && page !== "compte") user.orders = [];
+  const user = await account(await identity(), page === "compte");
+
   return (
     <>
       {!s.demo && schema && (
