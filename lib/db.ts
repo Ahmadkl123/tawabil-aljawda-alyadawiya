@@ -1,5 +1,6 @@
 import "server-only";
 import postgres from "postgres";
+import { readFileSync } from "node:fs";
 import { readFile, readdir } from "node:fs/promises";
 import type { PGlite } from "@electric-sql/pglite";
 import { cache } from "react";
@@ -8,8 +9,34 @@ export const demo =
   !process.env.DATABASE_URL &&
   !process.env.VERCEL &&
   (process.env.NODE_ENV === "development" || process.env.LOCAL_PREVIEW === "1");
+function connect(url: string) {
+  return postgres(url, {
+    prepare: false,
+    max: 3,
+    // Supavisor transaction mode can stall with pipelined queries.
+    max_pipeline: 1,
+    connect_timeout: 10,
+    query_timeout: 15,
+    idle_timeout: 15,
+    ssl: {
+      ca: readFileSync(process.cwd() + "/supabase/prod-ca-2021.crt"),
+      rejectUnauthorized: true,
+    },
+    // Actions pass serialized JSON to both drivers. Preserve it when Postgres
+    // identifies a parameter as jsonb, instead of encoding a second time.
+    types: {
+      jsonText: {
+        to: 3802,
+        from: [3802],
+        serialize: (value: unknown) =>
+          typeof value === "string" ? value : JSON.stringify(value),
+        parse: JSON.parse,
+      },
+    },
+  });
+}
 const state = globalThis as typeof globalThis & {
-  shopPool?: ReturnType<typeof postgres>;
+  shopPool?: ReturnType<typeof connect>;
   previewDb?: Promise<PGlite>;
 };
 async function preview() {
@@ -35,12 +62,7 @@ export async function query<T>(
     return (await db.query<T>(sql, params)).rows;
   }
   if (!process.env.DATABASE_URL) throw Error("Configure DATABASE_URL");
-  const pool = (state.shopPool ??= postgres(process.env.DATABASE_URL, {
-    prepare: false,
-    max: 3,
-    idle_timeout: 15,
-    ssl: "verify-full",
-  }));
+  const pool = (state.shopPool ??= connect(process.env.DATABASE_URL));
   return Array.from(await pool.unsafe(sql, params)) as unknown as T[];
 }
 export const store = cache(async (admin = false): Promise<Store> => {
