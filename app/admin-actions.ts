@@ -219,6 +219,14 @@ export async function setStatus(id: string, status: string) {
     return false;
   }
 }
+export async function moderate(id: string, visible: boolean) {
+  await staff();
+  await query("update reviews set verified=$1 where id=$2", [
+    z.boolean().parse(visible),
+    z.uuid().parse(id),
+  ]);
+  return refresh();
+}
 export async function notes(id: string, value: string) {
   await staff();
   await query("update customers set notes=$1 where id=$2", [

@@ -2,6 +2,14 @@ import { type Text, type Store, type Order, type Product } from "./model";
 export type AdminData = {
   s: Store;
   orders: Order[];
+  reviews: {
+    id: string;
+    product: string;
+    author: string;
+    body: Partial<Text>;
+    rating: number;
+    verified: boolean;
+  }[];
   coupons: { id: string; percent: number; active: boolean }[];
   customers: {
     id: string;
@@ -14,6 +22,7 @@ export type AdminData = {
 export const tabs = {
   overview: ["Vue générale", "نظرة عامة"],
   products: ["Produits", "المنتجات"],
+  reviews: ["Avis", "الآراء"],
   orders: ["Commandes", "الطلبات"],
   customers: ["Clients", "العملاء"],
   categories: ["Collections", "المجموعات"],
@@ -25,7 +34,10 @@ export const tabs = {
   settings: ["Paramètres", "الإعدادات"],
 } as const;
 export type Section = keyof typeof tabs;
-export type Editable = Exclude<Section, "overview" | "orders" | "customers">;
+export type Editable = Exclude<
+  Section,
+  "overview" | "orders" | "customers" | "reviews"
+>;
 export type Entry = {
   id?: string;
   name?: Text;

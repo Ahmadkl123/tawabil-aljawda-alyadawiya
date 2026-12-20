@@ -130,7 +130,8 @@ export function Home({ notice }: { notice: React.ReactNode }) {
             <h2>{t("Avis vérifiés", "آراء موثقة")}</h2>
             {s.reviews.map((r, i) => (
               <blockquote className="my-4" key={i}>
-                {"★".repeat(r.rating)} {r.body[l]} — {r.author}
+                {"★".repeat(r.rating)} {r.body[l] ?? r.body.fr ?? r.body.ar} —{" "}
+                {r.author}
               </blockquote>
             ))}
           </section>

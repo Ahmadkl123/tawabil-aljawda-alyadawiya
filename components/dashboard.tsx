@@ -3,6 +3,7 @@ import Link from "next/link";
 import { useState } from "react";
 import {
   Plus,
+  Star,
   Pencil,
   Trash2,
   Download,
@@ -27,12 +28,13 @@ import {
   type Order,
   tr,
 } from "@/lib/model";
-import { setStatus, erase, save, notes } from "@/app/admin-actions";
+import { setStatus, erase, save, notes, moderate } from "@/app/admin-actions";
 import { Editor } from "./editor";
 import { Modal, Art } from "./ui";
 import "./dashboard.css";
 const icons = {
   overview: LayoutDashboard,
+  reviews: Star,
   products: Package,
   orders: ShoppingBag,
   customers: Users,
@@ -316,6 +318,7 @@ export default function Dashboard({ data, l }: Props) {
         : tab === "overview" ||
             tab === "customers" ||
             tab === "settings" ||
+            tab === "reviews" ||
             tab === "orders"
           ? []
           : s[tab];
@@ -388,6 +391,25 @@ export default function Dashboard({ data, l }: Props) {
                   <button className="btn">{t("Enregistrer", "حفظ")}</button>
                 </form>
               </details>
+            ))}
+          </div>
+        ) : tab === "reviews" ? (
+          <div className="panel">
+            {data.reviews.map((r) => (
+              <div key={r.id} className="line flex-wrap">
+                <div className="grow">
+                  <strong>
+                    {r.author} · {r.product} · {"★".repeat(r.rating)}
+                  </strong>
+                  <p dir="auto">{r.body[l] ?? r.body.fr ?? r.body.ar}</p>
+                </div>
+                <button
+                  className="pill"
+                  onClick={async () => ok(await moderate(r.id, !r.verified))}
+                >
+                  {r.verified ? t("Masquer", "إخفاء") : t("Publier", "نشر")}
+                </button>
+              </div>
             ))}
           </div>
         ) : tab === "settings" ? (

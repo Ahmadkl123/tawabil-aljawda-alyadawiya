@@ -16,15 +16,21 @@ export default async function Admin({
   const { lang } = await params;
   const u = await identity();
   if (!u?.is_admin) redirect("/" + lang + "/compte");
-  const [s, history, customers, coupons] = await Promise.all([
+  const [s, history, customers, coupons, reviews] = await Promise.all([
     store(true),
     orders(),
     query<AdminData["customers"][number]>(
       "select * from customers order by name",
     ),
     query<AdminData["coupons"][number]>("select * from coupons order by id"),
+    query<AdminData["reviews"][number]>(
+      "select * from reviews order by verified,id",
+    ),
   ]);
   return (
-    <Dashboard data={{ s, orders: history, customers, coupons }} l={lang} />
+    <Dashboard
+      data={{ s, orders: history, customers, coupons, reviews }}
+      l={lang}
+    />
   );
 }

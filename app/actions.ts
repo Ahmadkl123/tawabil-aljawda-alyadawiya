@@ -56,6 +56,36 @@ export async function place(input: unknown) {
     return null;
   }
 }
+export async function review(input: unknown) {
+  const person = await identity();
+  const parsed = z
+    .object({
+      id: z.uuid(),
+      product: slug,
+      lang: z.enum(["ar", "fr"]),
+      body: z.string().trim().min(3).max(1500),
+      author: z.string().trim().min(2).max(60),
+      rating: z.int().min(1).max(5),
+    })
+    .safeParse(input);
+  if (!parsed.success || !person) return false;
+  const r = parsed.data;
+  const rows = await query(
+    `insert into reviews(order_id,product,author,body,rating)
+select o.id,p.id,$3,$4,$5 from orders o join products p on p.id=$2
+where o.id=$1 and o.owner=$6 and o.status='delivered' and exists(select from order_items i where i.order_id=o.id and i.product=p.id)
+on conflict do nothing returning id`,
+    [
+      r.id,
+      r.product,
+      r.author,
+      JSON.stringify({ [r.lang]: r.body }),
+      r.rating,
+      person.id,
+    ],
+  );
+  return rows.length === 1;
+}
 export async function subscribe(email: string) {
   if (!z.email().max(250).safeParse(email).success) return false;
   await query(

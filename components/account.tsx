@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useShop } from "./state";
 import {
   login,
+  review,
   logout,
   track,
   removeAddress,
@@ -172,6 +173,67 @@ export function AccountPage() {
                 {i.quantity} × {i.name[l]} {weight(i.grams, l)}
               </p>
             ))}
+            {o.status === "delivered" && (
+              <form
+                className="stack mt-4"
+                action={async (form) => {
+                  const sent = await review({
+                    ...Object.fromEntries(form),
+                    lang: l,
+                    id: o.id,
+                    rating: Number(form.get("rating")),
+                  });
+                  update(
+                    sent
+                      ? t(
+                          "Avis envoyé pour vérification.",
+                          "تم إرسال الرأي للمراجعة.",
+                        )
+                      : t(
+                          "Avis déjà envoyé ou invalide.",
+                          "الرأي مكرر أو غير صالح.",
+                        ),
+                  );
+                }}
+              >
+                <label>
+                  {t("Produit", "المنتج")}
+                  <select name="product">
+                    {o.items.map((i) => (
+                      <option key={i.product + i.grams} value={i.product}>
+                        {i.name[l]}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+                <label>
+                  {t("Pseudonyme public", "الاسم الظاهر")}
+                  <input required minLength={2} maxLength={60} name="author" />
+                </label>
+                <label>
+                  {t("Note", "التقييم")}
+                  <select name="rating">
+                    {[5, 4, 3, 2, 1].map((n) => (
+                      <option key={n} value={n}>
+                        {"★".repeat(n)}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+                <label>
+                  {t("Votre avis", "رأيك")}
+                  <textarea
+                    required
+                    minLength={3}
+                    maxLength={1500}
+                    name="body"
+                  />
+                </label>
+                <button className="btn">
+                  {t("Envoyer mon avis", "أرسل رأيي")}
+                </button>
+              </form>
+            )}
           </details>
         ))}
       </div>
