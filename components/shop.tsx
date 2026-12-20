@@ -95,6 +95,7 @@ function Page({ path, s, l, user, category, query, status }: Props) {
       className="lang"
       lang={alt}
       onClick={() => {
+        open(null);
         document.cookie =
           "lang=" + alt + ";path=/;max-age=31536000;samesite=lax";
         router.push(
@@ -118,6 +119,9 @@ function Page({ path, s, l, user, category, query, status }: Props) {
   );
   return (
     <>
+      <a className="skip-link" href="#content">
+        {t("Aller au contenu", "تخط إلى المحتوى")}
+      </a>
       <div className="announcement">
         <Star />
         <Banknote size={18} />
@@ -139,8 +143,8 @@ function Page({ path, s, l, user, category, query, status }: Props) {
             {links[0]}
             <div className="dropdown">
               {links[1]}
-              <ChevronDown size={14} />
-              <div>{cats}</div>
+              {!!cats.length && <ChevronDown size={14} />}
+              {!!cats.length && <div>{cats}</div>}
             </div>
             {links.slice(2)}
           </nav>
@@ -172,7 +176,7 @@ function Page({ path, s, l, user, category, query, status }: Props) {
           </div>
         </div>
       </header>
-      <main>
+      <main id="content" tabIndex={-1}>
         {!page ? (
           <>
             <Home notice={demo} />
@@ -196,7 +200,7 @@ function Page({ path, s, l, user, category, query, status }: Props) {
               (id ? (
                 <RecipePage r={s.recipes.find((r) => r.id === id)!} />
               ) : (
-                <Recipes />
+                <Recipes standalone />
               ))}
             {page === "a-propos" && <About />}
             {page === "panier" && (

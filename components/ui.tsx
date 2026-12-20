@@ -1,6 +1,7 @@
 "use client";
 import Image from "next/image";
 import Link from "next/link";
+import { useParams } from "next/navigation";
 import { useEffect, useRef } from "react";
 import { X, ArrowRight, MessageCircle } from "lucide-react";
 import { useShop } from "./state";
@@ -32,7 +33,7 @@ export function Art({
   const index = Number(match[2]),
     cols = match[1] === "collections" ? 2 : 3;
   return (
-    <span className={"art " + className}>
+    <span className={"art " + className} dir="ltr">
       <Image
         width={640}
         height={640}
@@ -114,6 +115,7 @@ export function Modal({
   wide?: boolean;
 }) {
   const ref = useRef<HTMLDialogElement>(null);
+  const { lang } = useParams();
   useEffect(() => {
     const el = ref.current!;
     el.showModal();
@@ -132,7 +134,10 @@ export function Modal({
       <div className="p-6 min-h-full">
         <div className="flex justify-between items-center mb-6">
           <h2>{title}</h2>
-          <button onClick={close} aria-label="Fermer · إغلاق">
+          <button
+            onClick={close}
+            aria-label={lang === "ar" ? "إغلاق" : "Fermer"}
+          >
             <X />
           </button>
         </div>

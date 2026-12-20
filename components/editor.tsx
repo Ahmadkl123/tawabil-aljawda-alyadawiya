@@ -405,7 +405,7 @@ export function Editor({
       )}
       {section === "instagram" && (
         <label>
-          Instagram URL
+          {t("Lien Instagram", "رابط إنستغرام")}
           <input type="url" required name="url" defaultValue={e.url} />
         </label>
       )}
@@ -448,7 +448,7 @@ export function Editor({
       {section === "settings" && (
         <>
           <label>
-            WhatsApp (+212…)
+            {t("WhatsApp", "واتساب")} <bdi dir="ltr">(+212…)</bdi>
             <input name="whatsapp" type="tel" defaultValue={cfg.whatsapp} />
           </label>
           <label>

@@ -20,7 +20,7 @@ export function Home({ notice }: { notice: React.ReactNode }) {
     <>
       <section className="hero">
         <div
-          className="hero-art"
+          className={s.settings.hero ? "hero-art custom" : "hero-art"}
           style={{
             backgroundImage: `url("${s.settings.hero || "/images/hero.webp"}")`,
           }}
@@ -138,15 +138,20 @@ export function Home({ notice }: { notice: React.ReactNode }) {
         )}
         <section>
           <div className="section-title">
-            <h2>Instagram</h2>
+            <h2>{t("Instagram", "إنستغرام")}</h2>
             <a href={instagram} target="_blank" rel="noreferrer">
-              @hanane_t_j_l <Arrow />
+              {t("Suivez-nous", "تابعونا")} <bdi dir="ltr">@hanane_t_j_l</bdi>{" "}
+              <Arrow />
             </a>
           </div>
           <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
             {s.instagram.map((i) => (
               <a key={i.id} href={i.url}>
-                <Art src={i.image} className="photo" alt="Instagram" />
+                <Art
+                  src={i.image}
+                  className="photo"
+                  alt={t("Voir sur Instagram", "عرض على إنستغرام")}
+                />
               </a>
             ))}
           </div>
@@ -192,13 +197,22 @@ export function Home({ notice }: { notice: React.ReactNode }) {
     </>
   );
 }
-export function Recipes() {
+export function Recipes({ standalone = false }: { standalone?: boolean }) {
   const { t, s, l, url } = useShop();
-  return s.recipes.length ? (
+  const Heading = standalone ? "h1" : "h2";
+  return standalone || s.recipes.length ? (
     <section>
-      <h2 className="mb-7">
+      <Heading className="mb-7">
         {t("Inspirations gourmandes", "وصفات من مطبخنا")}
-      </h2>
+      </Heading>
+      {!s.recipes.length && (
+        <p>
+          {t(
+            "Aucune recette publiée pour le moment.",
+            "لا توجد وصفات منشورة حاليًا.",
+          )}
+        </p>
+      )}
       <div className="grid md:grid-cols-2 gap-6">
         {s.recipes.map((r) => (
           <Link key={r.id} className="tile" href={url("/recettes/" + r.id)}>
@@ -265,7 +279,9 @@ export function About() {
               "نسعى للحفاظ على تراث المطبخ المغربي، من فتل حبات الكسكس إلى مزج التوابل، ونقله إلى مائدتكم.",
             )}
         </p>
-        <a href={instagram}>Instagram · @hanane_t_j_l</a>
+        <a href={instagram}>
+          {t("Instagram", "إنستغرام")} · <bdi dir="ltr">@hanane_t_j_l</bdi>
+        </a>
         {a.email && <a href={"mailto:" + a.email}>{a.email}</a>}
         <Support message={t("Bonjour", "مرحبا")} />
       </div>
