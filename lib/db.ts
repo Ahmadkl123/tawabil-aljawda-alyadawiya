@@ -56,7 +56,9 @@ async function preview() {
       .filter((name) => name.endsWith(".sql"))
       .sort()
       .map((name) => "supabase/migrations/" + name),
-    "demo/fixtures.sql",
+    process.env.REGRESSION_FIXTURES === "1"
+      ? "tests/regression.sql"
+      : "demo/fixtures.sql",
   ])
     await db.exec(await readFile(process.cwd() + "/" + file, "utf8"));
   return db;

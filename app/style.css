@@ -403,7 +403,7 @@ html[dir="ltr"] .hero-art:not(.custom) {
   transition: scale 0.6s;
 }
 .tile:hover .art,
-.product .art:hover {
+.product .art:not(:has(img[src*="/official/"])):hover {
   scale: 1.025;
 }
 .product .art {

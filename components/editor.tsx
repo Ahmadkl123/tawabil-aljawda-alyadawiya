@@ -113,6 +113,7 @@ export function Editor({
 }) {
   const t = tr(l),
     cfg = s.settings;
+  const [unit, setUnit] = useState<string>(e.name?.unit ?? "g");
   const [error, fail] = useState(false),
     [busy, wait] = useState(false);
   const [rows, set] = useState(
@@ -195,6 +196,7 @@ export function Editor({
           : section === "products"
             ? {
                 ...common,
+                name: { ...common.name, unit, pack: +val("pack") },
                 ownerConfirmed: f.has("ownerConfirmed"),
                 featured: f.has("featured"),
                 description: text("description"),
@@ -305,6 +307,31 @@ export function Editor({
             )}
           </p>
           {active}
+          <div className="two">
+            <label>
+              {t("Unité de vente", "وحدة البيع")}
+              <select
+                name="unit"
+                value={unit}
+                onChange={(event) => setUnit(event.target.value)}
+              >
+                <option value="g">{t("Grammes", "غرام")}</option>
+                <option value="ml">{t("Millilitres", "ملليلتر")}</option>
+                <option value="unit">{t("Unités", "وحدات")}</option>
+              </select>
+            </label>
+            <label>
+              {t("Nombre par lot", "العدد في المجموعة")}
+              <input
+                type="number"
+                required
+                min={1}
+                max={999}
+                name="pack"
+                defaultValue={e.name?.pack ?? 1}
+              />
+            </label>
+          </div>
           <label>
             <input
               type="checkbox"
@@ -316,7 +343,11 @@ export function Editor({
           {rows.map((v) => (
             <div key={v.key} className="variants">
               <label>
-                {t("Poids (g)", "الوزن (غ)")}
+                {unit === "ml"
+                  ? t("Volume (ml)", "الحجم (مل)")
+                  : unit === "unit"
+                    ? t("Quantité", "العدد")
+                    : t("Poids (g)", "الوزن (غ)")}
                 <input
                   type="number"
                   required

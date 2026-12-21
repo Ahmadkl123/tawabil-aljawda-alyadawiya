@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { readFile, readdir } from "node:fs/promises";
 import { PGlite } from "@electric-sql/pglite";
 import { transferPhoto } from "../lib/official-upload.mjs";
-test("Checkout and access boundaries", async (t) => {
+async function database(t, fixture) {
   const db = new PGlite();
   t.after(() => db.close());
   for (const file of [
@@ -12,11 +12,51 @@ test("Checkout and access boundaries", async (t) => {
       .filter((name) => name.endsWith(".sql"))
       .sort()
       .map((name) => "supabase/migrations/" + name),
-    "demo/fixtures.sql",
+    fixture,
   ])
     await db.exec(await readFile(file, "utf8"));
-  const one = async (sql, args) => (await db.query(sql, args)).rows[0];
   await db.exec("set role jawda_backend");
+  return db;
+}
+test("demo maps each original record once and preserves all available images", async (t) => {
+  const db = await database(t, "demo/fixtures.sql");
+  const { rows } =
+    await db.query(`select d.catalog_no,p.id,p.active,p.name,p.category,v.price,v.grams,v.stock,i.url,d.image
+    from products p join product_drafts d using(id) join product_variants v on v.product=p.id
+    left join product_images i on i.product=p.id order by d.catalog_no`);
+  assert.equal(rows.length, 20);
+  assert.equal((await db.query("select * from products")).rows.length, 20);
+  assert.equal(rows.filter((r) => r.url).length, 18);
+  assert.deepEqual(
+    rows.map((r) => r.price),
+    [
+      1500, 2500, 1500, 1500, 1200, 2000, 2500, 3000, 2500, 4500, 2500, 2000,
+      2500, 1200, 1500, 1500, 1500, 1800, 2000, 1800,
+    ],
+  );
+  assert.deepEqual(
+    rows.map((r) => r.grams),
+    [
+      100, 100, 100, 100, 100, 100, 250, 250, 250, 250, 50, 1, 500, 100, 100,
+      500, 100, 500, 500, 500,
+    ],
+  );
+  rows.forEach((r, i) => {
+    assert.equal(r.catalog_no, i + 1);
+    assert.equal(r.active, true);
+    assert.equal(r.url, r.image);
+    assert.equal(r.stock, 100);
+    assert.equal(
+      r.name.unit,
+      i >= 6 && i <= 9 ? "ml" : i === 11 ? "unit" : "g",
+    );
+    assert.equal(r.name.pack, i === 9 ? 2 : 1);
+  });
+});
+
+test("Checkout and access boundaries", async (t) => {
+  const db = await database(t, "tests/regression.sql");
+  const one = async (sql, args) => (await db.query(sql, args)).rows[0];
   const drafts = (
     await db.query(
       "select * from product_drafts where image is not null order by id",

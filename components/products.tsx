@@ -16,6 +16,7 @@ import {
   money,
   price,
   weight,
+  formatKey,
   fields,
 } from "@/lib/model";
 import { useBag, useShop, change } from "./state";
@@ -101,17 +102,37 @@ function useAddToCart(p: Product) {
       [
         t("Ajouté au panier", "تمت الإضافة إلى السلة"),
         p.name[l],
-        weight(v.grams, l) + " × " + qty,
+        weight(v.grams, l, p.name) + " × " + qty,
       ].join(" · "),
     );
     open("bag");
   };
 }
 
+function MissingPhoto() {
+  const { t } = useShop();
+  return (
+    <span className="grid aspect-[4/5] place-items-center rounded-xl border border-black/10 px-3 text-center text-sm">
+      {t("Photo non disponible", "الصورة غير متوفرة")}
+    </span>
+  );
+}
+
+export function TestEntry({ id }: { id: string }) {
+  const { s, t } = useShop();
+  if (!s.demo || !["catalog-10", "photo-12"].includes(id)) return null;
+  return (
+    <small className="block font-bold">
+      {t("Test uniquement · À confirmer", "للتجربة فقط · بانتظار التأكيد")}
+    </small>
+  );
+}
+
 function ProductCard({ p }: { p: Product }) {
   const { l, t, url, open } = useShop();
   const add = useAddToCart(p);
   const [choice, choose] = useState("");
+  const [zoom, enlarge] = useState(false);
   const v =
     p.variants.find((x) => x.id === choice) ??
     p.variants.find((x) => x.stock > 0) ??
@@ -123,9 +144,35 @@ function ProductCard({ p }: { p: Product }) {
   return (
     <article className="product product-card">
       <div className="relative">
-        <Link href={link}>
-          <Art className="photo" src={p.images[0]} alt={p.name[l]} />
-        </Link>
+        {p.images[0]?.includes("/official/") ? (
+          <button
+            type="button"
+            className="relative block w-full aspect-[4/5] rounded-xl overflow-hidden border border-black/10 bg-white"
+            aria-label={t("Agrandir · ", "تكبير · ") + p.name[l]}
+            onClick={() => enlarge(true)}
+          >
+            <Art src={p.images[0]} alt={p.name[l]} />
+            <ZoomIn
+              className="absolute bottom-3 start-3 bg-white rounded-full p-2 shadow-sm"
+              size={33}
+            />
+          </button>
+        ) : (
+          <Link href={link}>
+            {p.images.length ? (
+              <Art className="photo" src={p.images[0]} alt={p.name[l]} />
+            ) : (
+              <MissingPhoto />
+            )}
+          </Link>
+        )}
+        {zoom && (
+          <Modal title={p.name[l]} close={() => enlarge(false)}>
+            <div className="relative h-[58vh]">
+              <Art src={p.images[0]} alt={p.name[l]} />
+            </div>
+          </Modal>
+        )}
         <Like p={p} />
         <button
           className="quick"
@@ -144,6 +191,7 @@ function ProductCard({ p }: { p: Product }) {
       <Link className="card-title mt-4" href={link}>
         {p.name[l]}
       </Link>
+      <TestEntry id={p.id} />
       <div className="card-offer">
         {v && (
           <div className="card-variant">
@@ -155,12 +203,12 @@ function ProductCard({ p }: { p: Product }) {
               >
                 {p.variants.map((x) => (
                   <option key={x.id} value={x.id}>
-                    {weight(x.grams, l)}
+                    {weight(x.grams, l, p.name)}
                   </option>
                 ))}
               </select>
             ) : (
-              <span>{weight(v.grams, l)}</span>
+              <span>{weight(v.grams, l, p.name)}</span>
             )}
             <span>
               {available ? t("En stock", "متوفر") : t("Épuisé", "نفد")}
@@ -269,17 +317,21 @@ export function Detail({
     <>
       <div className="grid md:grid-cols-2 gap-8 lg:gap-14">
         <div>
-          <button
-            aria-label={t("Agrandir", "تكبير")}
-            className="block w-full relative cursor-zoom-in"
-            onClick={() => enlarge(true)}
-          >
-            <Art src={p.images[image]} className="photo" alt={p.name[l]} />
-            <ZoomIn
-              className="absolute bottom-4 end-4 bg-white rounded-full p-2"
-              size={38}
-            />
-          </button>
+          {!p.images.length ? (
+            <MissingPhoto />
+          ) : (
+            <button
+              aria-label={t("Agrandir", "تكبير")}
+              className="block w-full relative cursor-zoom-in"
+              onClick={() => enlarge(true)}
+            >
+              <Art src={p.images[image]} className="photo" alt={p.name[l]} />
+              <ZoomIn
+                className="absolute bottom-4 end-4 bg-white rounded-full p-2"
+                size={38}
+              />
+            </button>
+          )}
           {p.images.length > 1 && (
             <div className="flex gap-3 mt-3">
               {p.images.map((src, i) => (
@@ -314,6 +366,7 @@ export function Detail({
           <p dir="auto" lang={l === "fr" ? "ar" : "fr"}>
             {p.name[l === "fr" ? "ar" : "fr"]}
           </p>
+          <TestEntry id={p.id} />
           <p>{p.description[l]}</p>
           <div className="text-xl">
             <Price v={v} />
@@ -329,7 +382,7 @@ export function Detail({
                   set(1);
                 }}
               >
-                {weight(x.grams, l)}
+                {weight(x.grams, l, p.name)}
               </button>
             ))}
           </div>
@@ -360,7 +413,7 @@ export function Detail({
               ) +
               p.name[l] +
               " " +
-              weight(v.grams, l)
+              weight(v.grams, l, p.name)
             }
           />
           {Object.entries(fields).map(
@@ -402,7 +455,7 @@ export function Catalog({
   const { s, t, l } = useShop();
   const [search, find] = useState(query),
     [cat, filter] = useState(category),
-    [weightFilter, weigh] = useState(0),
+    [weightFilter, weigh] = useState(""),
     [min, setMin] = useState(""),
     [max, setMax] = useState(""),
     [stock, available] = useState(false),
@@ -418,7 +471,7 @@ export function Catalog({
       return [];
     const variants = p.variants.filter(
       (v) =>
-        (!weightFilter || v.grams === weightFilter) &&
+        (!weightFilter || formatKey(v.grams, p.name) === weightFilter) &&
         (!stock || v.stock > 0) &&
         (!promo || v.sale) &&
         price(v) >= Math.round(Number(min) * 100) &&
@@ -426,6 +479,7 @@ export function Catalog({
     );
     return variants.length ? [{ ...p, variants }] : [];
   });
+  const pageSize = s.demo && !s.photos.length ? 20 : 8;
   const first = (p: Product) =>
     price(p.variants.find((v) => v.stock) ?? p.variants[0]);
   list.sort((a, b) =>
@@ -434,6 +488,14 @@ export function Catalog({
       : sort === "new"
         ? 0
         : (sort === "asc" ? 1 : -1) * (first(a) - first(b)),
+  );
+  const formats = new Map(
+    s.products.flatMap((p) =>
+      p.variants.map(
+        (v) =>
+          [formatKey(v.grams, p.name), weight(v.grams, l, p.name)] as const,
+      ),
+    ),
   );
   const filters = (
     <div className="stack" onChange={() => go(0)}>
@@ -449,18 +511,16 @@ export function Catalog({
         </select>
       </label>
       <label>
-        {t("Poids", "الوزن")}
-        <select value={weightFilter} onChange={(e) => weigh(+e.target.value)}>
-          <option value="0">{t("Tous", "الكل")}</option>
-          {[
-            ...new Set(
-              s.products.flatMap((p) => p.variants.map((v) => v.grams)),
-            ),
-          ]
-            .sort((a, b) => a - b)
-            .map((g) => (
-              <option key={g} value={g}>
-                {weight(g, l)}
+        {[...formats.keys()].some((key) => key.includes("-"))
+          ? t("Format", "الحجم")
+          : t("Poids", "الوزن")}
+        <select value={weightFilter} onChange={(e) => weigh(e.target.value)}>
+          <option value="">{t("Tous", "الكل")}</option>
+          {[...formats]
+            .sort(([a], [b]) => parseInt(a) - parseInt(b))
+            .map(([key, label]) => (
+              <option key={key} value={key}>
+                {label}
               </option>
             ))}
         </select>
@@ -506,7 +566,7 @@ export function Catalog({
         onClick={() => {
           find("");
           filter("");
-          weigh(0);
+          weigh("");
           setMin("");
           setMax("");
           available(false);
@@ -523,7 +583,7 @@ export function Catalog({
     (p) =>
       (!cat || p.category === cat) &&
       normalize(p.search_text).includes(normalize(search.trim())) &&
-      (!weightFilter || weightFilter === p.grams) &&
+      (!weightFilter || weightFilter === String(p.grams)) &&
       !min &&
       !max &&
       !stock &&
@@ -606,27 +666,32 @@ export function Catalog({
         <aside className="hidden lg:block">{filters}</aside>
         <div>
           {list.length ? (
-            <Grid products={list.slice(page * 8, page * 8 + 8)} />
+            <Grid
+              products={list.slice(page * pageSize, (page + 1) * pageSize)}
+            />
           ) : (
             !matches.length && (
               <p>{t("Aucun produit trouvé.", "لا توجد نتائج.")}</p>
             )
           )}
-          {list.length > 8 && (
+          {list.length > pageSize && (
             <div className="flex justify-center gap-3 mt-6">
-              {Array.from({ length: Math.ceil(list.length / 8) }, (_, i) => (
-                <button
-                  key={i}
-                  className="pill"
-                  aria-pressed={page === i}
-                  onClick={() => {
-                    go(i);
-                    window.scrollTo(0, 0);
-                  }}
-                >
-                  {i + 1}
-                </button>
-              ))}
+              {Array.from(
+                { length: Math.ceil(list.length / pageSize) },
+                (_, i) => (
+                  <button
+                    key={i}
+                    className="pill"
+                    aria-pressed={page === i}
+                    onClick={() => {
+                      go(i);
+                      window.scrollTo(0, 0);
+                    }}
+                  >
+                    {i + 1}
+                  </button>
+                ),
+              )}
             </div>
           )}
         </div>

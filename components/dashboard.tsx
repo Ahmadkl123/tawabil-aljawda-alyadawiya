@@ -109,7 +109,10 @@ function Orders({
         o.shipping.city,
         o.shipping.address,
         o.items
-          .map((i) => i.quantity + " x " + i.name[l] + " " + weight(i.grams, l))
+          .map(
+            (i) =>
+              i.quantity + " x " + i.name[l] + " " + weight(i.grams, l, i.name),
+          )
           .join(", "),
         String(o.total / 100),
         label(o.status),
@@ -183,7 +186,7 @@ function Orders({
           <p>{o.shipping.notes}</p>
           {o.items.map((i) => (
             <div className="between" key={i.product + i.grams}>
-              {i.quantity} × {i.name[l]} {weight(i.grams, l)}{" "}
+              {i.quantity} × {i.name[l]} {weight(i.grams, l, i.name)}{" "}
               <span>{money(i.price * i.quantity)}</span>
             </div>
           ))}
@@ -235,7 +238,9 @@ function Overview({ l, data }: { l: Lang; data: AdminData }) {
   const low = data.s.products.flatMap((p) =>
     p.variants
       .filter((v) => v.stock < 5)
-      .map((v) => p.name[l] + " · " + weight(v.grams, l) + " · " + v.stock),
+      .map(
+        (v) => p.name[l] + " · " + weight(v.grams, l, p.name) + " · " + v.stock,
+      ),
   );
   const months = Array.from({ length: 6 }, (_, i) => {
     const date = new Date();
@@ -589,7 +594,7 @@ export default function Dashboard({ data, l }: Props) {
                         {e.variants
                           ?.map(
                             (v) =>
-                              weight(v.grams, l) +
+                              weight(v.grams, l, e.name) +
                               " · " +
                               money(v.sale ?? v.price) +
                               " × " +

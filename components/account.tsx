@@ -171,7 +171,7 @@ export function AccountPage() {
             <code className="break-all">{o.id}</code>
             {o.items.map((i) => (
               <p key={i.product + i.grams}>
-                {i.quantity} × {i.name[l]} {weight(i.grams, l)}
+                {i.quantity} × {i.name[l]} {weight(i.grams, l, i.name)}
               </p>
             ))}
             {o.status === "delivered" && (

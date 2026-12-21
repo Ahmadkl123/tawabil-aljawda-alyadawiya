@@ -17,7 +17,7 @@ import {
 import { place, quote } from "@/app/actions";
 import { useBag, change, basket, useShop } from "./state";
 import { Art, Arrow } from "./ui";
-import { Counter } from "./products";
+import { Counter, TestEntry } from "./products";
 type Quote = Awaited<ReturnType<typeof quote>>;
 
 function useQuote(key: string) {
@@ -117,7 +117,7 @@ export function Cart({
       " × " +
       p.name[l] +
       " (" +
-      weight(v.grams, l) +
+      weight(v.grams, l, p.name) +
       ") — " +
       money(price(v) * qty),
   );
@@ -295,14 +295,19 @@ export function Cart({
             <Art src={p.images[0]} className="photo" />
             <div className="grow">
               <strong>{p.name[l]}</strong>
+              <TestEntry id={p.id} />
               {checkout ? (
                 <p>
-                  {qty} × {weight(v.grams, l)}
+                  {qty} × {weight(v.grams, l, p.name)}
                 </p>
               ) : (
                 <>
                   <select
-                    aria-label={t("Poids", "الوزن")}
+                    aria-label={
+                      p.name.unit && p.name.unit !== "g"
+                        ? t("Format", "الحجم")
+                        : t("Poids", "الوزن")
+                    }
                     value={v.id}
                     onChange={(e) => {
                       const other = p.variants.find(
@@ -326,7 +331,7 @@ export function Cart({
                             qty + (b.items[x.id] ?? 0) > Math.min(x.stock, 99))
                         }
                       >
-                        {weight(x.grams, l)}
+                        {weight(x.grams, l, p.name)}
                       </option>
                     ))}
                   </select>

@@ -9,8 +9,34 @@ export const money = (value: number) =>
   new Intl.NumberFormat("fr-MA", { maximumFractionDigits: 2 }).format(
     value / 100,
   ) + " DH";
-export const weight = (g: number, l: Lang) =>
-  g >= 1000 ? g / 1000 + tr(l)(" kg", " كغ") : g + tr(l)(" g", " غ");
+// The existing integer variant size is in the product's selling unit.
+// checkout snapshots the full bilingual label, keeping old orders readable
+// even if staff later change the unit or number of pieces per pack.
+export type ProductLabel = Text & {
+  unit?: "g" | "ml" | "unit";
+  pack?: number;
+};
+export function weight(value: number, l: Lang, label?: ProductLabel) {
+  const t = tr(l);
+  const pack = label?.pack ?? 1;
+  const prefix = pack > 1 ? pack + " × " : "";
+  if (label?.unit === "ml") return prefix + value + t(" ml", " مل");
+  if (label?.unit === "unit")
+    return (
+      prefix +
+      value +
+      t(value === 1 ? " unité" : " unités", value === 1 ? " وحدة" : " وحدات")
+    );
+  return (
+    prefix +
+    (value >= 1000 ? value / 1000 + t(" kg", " كغ") : value + t(" g", " غ"))
+  );
+}
+export function formatKey(size: number, label: ProductLabel) {
+  return (label.unit ?? "g") === "g" && (label.pack ?? 1) === 1
+    ? String(size)
+    : [size, label.unit ?? "g", label.pack ?? 1].join("-");
+}
 export const slug = z.string().regex(/^[a-z0-9-]{1,80}$/);
 export const contact = z.object({
   name: z.string().trim().min(2).max(100),
@@ -33,7 +59,7 @@ export type Variant = {
 };
 export type Product = {
   id: string;
-  name: Text;
+  name: ProductLabel;
   description: Text;
   category: string;
   details: Record<string, Text>;
@@ -117,7 +143,7 @@ export type Order = {
   created_at: string;
   items: {
     product: string;
-    name: Text;
+    name: ProductLabel;
     grams: number;
     quantity: number;
     price: number;

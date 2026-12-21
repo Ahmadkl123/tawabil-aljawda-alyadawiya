@@ -35,6 +35,7 @@ const preview = spawnSync(
       SUPABASE_URL: "",
       SUPABASE_PUBLISHABLE_KEY: "",
       LOCAL_PREVIEW: "1",
+      REGRESSION_FIXTURES: "0",
       SITE_URL: "http://127.0.0.1:3001",
       DEMO_ADMIN_PASSWORD: password,
     },

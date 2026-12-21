@@ -17,6 +17,7 @@ export default defineConfig({
     url: "http://127.0.0.1:3188/fr",
     env: {
       LOCAL_PREVIEW: "1",
+      REGRESSION_FIXTURES: "1",
       DATABASE_URL: "",
       DEMO_ADMIN_PASSWORD: process.env.DEMO_ADMIN_PASSWORD,
     },

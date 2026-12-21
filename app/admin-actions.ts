@@ -46,10 +46,16 @@ const variant = z
 const product = z.object({
   ownerConfirmed: z.boolean().default(false),
   id: slug,
-  name: bilingual,
+  name: bilingual.extend({
+    unit: z.enum(["g", "ml", "unit"]).optional(),
+    pack: z.int().min(1).max(999).optional(),
+  }),
   category: slug,
   description: bilingual,
-  images: z.array(image).min(1).max(15),
+  images: z
+    .array(image)
+    .min(demo ? 0 : 1)
+    .max(15),
   variants: z.array(variant).min(1).max(30),
   active: z.boolean().default(false),
   featured: z.boolean().default(false),
