@@ -55,27 +55,16 @@ export function Brand() {
   const { s, l, url } = useShop();
   return (
     <Link className="brand" href={url()}>
-      {s.settings.logo ? (
-        <Image
-          width={640}
-          height={640}
-          unoptimized
-          src={s.settings.logo}
-          alt={
-            l === "ar"
-              ? "منتوجات الجودة اليدوية للتوابل والكسكس"
-              : "Produits Jawda Yadaouia"
-          }
-        />
-      ) : l === "fr" ? (
-        <>
-          <small>Produits</small>Jawda Yadaouia
-        </>
-      ) : (
-        <>
-          منتوجات الجودة اليدوية<small>للتوابل والكسكس</small>
-        </>
-      )}
+      <Image
+        width={96}
+        height={96}
+        sizes="(max-width: 700px) 58px, 76px"
+        unoptimized={!!s.settings.logo}
+        className={s.settings.logo ? undefined : "official-logo"}
+        src={s.settings.logo || "/images/jawda.webp"}
+        alt={s.settings.brand[l]}
+        loading="eager"
+      />
     </Link>
   );
 }

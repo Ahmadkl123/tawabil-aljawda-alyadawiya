@@ -7,6 +7,27 @@ for (const lang of ["fr", "ar"] as const) {
       await page.setViewportSize({ width, height: 1040 });
       await page.goto("/" + lang + "/contact");
       const section = page.locator(".contact-page");
+      await page
+        .locator("header .official-logo")
+        .evaluate((el) => (el as HTMLImageElement).decode());
+      const social = [
+        "https://www.facebook.com/twabl.aljwdt.alydwyt/",
+        "https://www.instagram.com/hanane_t_j_l/",
+      ];
+      for (const href of social) {
+        await expect(section.locator('a[href="' + href + '"]')).toBeVisible();
+        await expect(
+          page.locator('footer a[href="' + href + '"]'),
+        ).toBeVisible();
+      }
+      if (width === 390) {
+        await page.locator("header button.mobile").click();
+        for (const href of social)
+          await expect(
+            page.locator('dialog a[href="' + href + '"]'),
+          ).toBeVisible();
+        await page.keyboard.press("Escape");
+      }
       const form = section.locator("form");
       await expect(form).toHaveAttribute("method", "post");
       await expect(section.locator("h1")).toHaveText(

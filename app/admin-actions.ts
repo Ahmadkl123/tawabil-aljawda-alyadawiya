@@ -3,6 +3,7 @@ import { z } from "zod";
 import { revalidatePath } from "next/cache";
 import { staff, supabase } from "@/lib/auth";
 import { query, demo } from "@/lib/db";
+import { businessFields } from "@/lib/business";
 import { slug, statuses } from "@/lib/model";
 import type { Editable } from "@/lib/admin";
 const plain = z.string().trim().min(1).max(4000);
@@ -188,10 +189,7 @@ export async function save(
             announcement: bilingual.optional(),
             history: bilingual.optional(),
             process: bilingual.optional(),
-            whatsapp: z
-              .string()
-              .regex(/^\+?[1-9]\d{7,14}$/)
-              .optional(),
+            ...businessFields,
             email: z.email().optional(),
             free: z.int().positive().nullable(),
           })

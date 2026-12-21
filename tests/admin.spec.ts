@@ -24,13 +24,29 @@ test("admin protection, inventory editing, settings and sign-out", async ({
   await page.getByRole("button", { name: "Paramètres" }).click();
   await page.locator('textarea[name="announcementfr"]').fill("Aperçu local");
   await page.locator('textarea[name="announcementar"]').fill("معاينة");
+  await page.locator("[name=phone]").fill("06 66 50 35 62");
+  await page
+    .locator("[name=facebook]")
+    .fill("https://facebook.com.example.test/test/");
+  await page.getByRole("button", { name: "Enregistrer" }).click();
+  await expect(page.getByRole("alert")).toBeVisible();
+  await page.locator("[name=facebook]").fill("https://www.facebook.com/test/");
   await page.getByRole("button", { name: "Enregistrer" }).click();
   await expect(page.getByRole("status")).toBeVisible();
   await page.goto("/fr/compte");
   await expect(page.locator(".announcement")).toContainText("Aperçu local");
+  await expect(
+    page.locator('footer a[href="https://www.facebook.com/test/"]'),
+  ).toBeVisible();
+  await expect(
+    page.locator('footer a[href="tel:+212666503562"]'),
+  ).toBeVisible();
   await page.goto("/fr/admin");
   await page.getByRole("button", { name: "Paramètres" }).click();
   await page.locator('textarea[name="announcementfr"]').fill("");
+  await page
+    .locator("[name=facebook]")
+    .fill("https://www.facebook.com/twabl.aljwdt.alydwyt/");
   await page.locator('textarea[name="announcementar"]').fill("");
   await page.getByRole("button", { name: "Enregistrer" }).click();
   await expect(page.getByRole("status")).toBeVisible();

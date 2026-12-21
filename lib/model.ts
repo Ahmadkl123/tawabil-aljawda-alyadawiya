@@ -11,7 +11,6 @@ export const money = (value: number) =>
   ) + " DH";
 export const weight = (g: number, l: Lang) =>
   g >= 1000 ? g / 1000 + tr(l)(" kg", " كغ") : g + tr(l)(" g", " غ");
-export const instagram = "https://www.instagram.com/hanane_t_j_l/";
 export const slug = z.string().regex(/^[a-z0-9-]{1,80}$/);
 export const contact = z.object({
   name: z.string().trim().min(2).max(100),
@@ -63,7 +62,11 @@ export type Recipe = {
 };
 export type Settings = {
   logo?: string;
-  whatsapp?: string;
+  brand: Text;
+  whatsapp: string;
+  phone: string;
+  instagram: string;
+  facebook: string;
   email?: string;
   announcement?: Text;
   history?: Text;

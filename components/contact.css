@@ -130,15 +130,16 @@ html[dir="rtl"] .contact-submit .btn {
 }
 .contact-links {
   display: grid;
-  grid-template-columns: repeat(3, 1fr);
+  grid-template-columns: repeat(4, minmax(0, 1fr));
   border-block: 1px solid var(--edge);
 }
 .contact-links a {
   display: flex;
   align-items: center;
-  gap: 18px;
+  gap: 12px;
   color: var(--green);
-  padding: 24px clamp(12px, 2vw, 38px);
+  padding: 24px 12px;
+  overflow-wrap: anywhere;
 }
 .contact-links a + a {
   border-inline-start: 1px solid var(--edge);
@@ -157,7 +158,7 @@ html[dir="rtl"] .contact-submit .btn {
 .contact-links a:hover {
   background: var(--cream);
 }
-@media (max-width: 900px) {
+@media (max-width: 1100px) {
   .contact-links {
     grid-template-columns: 1fr;
   }

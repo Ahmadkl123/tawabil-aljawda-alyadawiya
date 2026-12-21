@@ -4,17 +4,10 @@ import Image from "next/image";
 import { useState } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
-import {
-  ArrowUpRight,
-  CheckCircle2,
-  LoaderCircle,
-  MessageCircle,
-  Phone,
-  Camera,
-} from "lucide-react";
+import { CheckCircle2, LoaderCircle } from "lucide-react";
 import { submitContact } from "@/app/contact-actions";
-import { contactSchema, contactPhone, contactWhatsApp } from "@/lib/contact";
-import { instagram } from "@/lib/model";
+import { contactSchema } from "@/lib/contact";
+import { BusinessLinks } from "./business-links";
 import { useShop } from "./state";
 import { Brand } from "./ui";
 import "./contact.css";
@@ -127,22 +120,6 @@ export function ContactPage() {
       </div>
     );
   }
-  const wa = s.settings.whatsapp || contactWhatsApp;
-  const links = [
-    [
-      MessageCircle,
-      t("WhatsApp", "واتساب"),
-      wa === contactWhatsApp ? "+212 697 002 018" : wa,
-      "https://wa.me/" + wa.replace(/\D/g, ""),
-    ],
-    [
-      Phone,
-      t("Téléphone", "الهاتف"),
-      "+212 666 503 562",
-      "tel:" + contactPhone,
-    ],
-    [Camera, t("Instagram", "إنستغرام"), "@hanane_t_j_l", instagram],
-  ] as const;
   return (
     <div className="wrap contact-page">
       <section className="contact-hero">
@@ -203,26 +180,7 @@ export function ContactPage() {
           </p>
         )}
       </section>
-      <nav
-        className="contact-links"
-        aria-label={t("Coordonnées", "وسائل التواصل")}
-      >
-        {links.map(([Icon, label, value, href]) => (
-          <a
-            key={href}
-            href={href}
-            target={href.startsWith("https") ? "_blank" : undefined}
-            rel="noopener noreferrer"
-          >
-            <Icon size={25} />
-            <span>
-              <strong>{label}</strong>
-              <bdi dir="ltr">{value}</bdi>
-            </span>
-            <ArrowUpRight size={18} className="rtl:-rotate-90" />
-          </a>
-        ))}
-      </nav>
+      <BusinessLinks detailed />
     </div>
   );
 }

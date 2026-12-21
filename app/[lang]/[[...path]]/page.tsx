@@ -2,7 +2,7 @@ import { notFound } from "next/navigation";
 import { store, account } from "@/lib/db";
 import { identity } from "@/lib/auth";
 import { track } from "@/app/actions";
-import { tr, shopTitle, type Lang } from "@/lib/model";
+import { tr, type Lang } from "@/lib/model";
 import Shop from "@/components/shop";
 import { site as base, indexable } from "@/lib/seo";
 export const dynamic = "force-dynamic";
@@ -36,15 +36,15 @@ export async function generateMetadata({ params }: Props) {
   if (!isPublic) {
     return {
       title: Object.hasOwn(pages, page)
-        ? tr(l)(...pages[page]) + " | " + shopTitle(l)
-        : shopTitle(l),
+        ? tr(l)(...pages[page]) + " | " + s.settings.brand[l]
+        : s.settings.brand[l],
       robots: { index: false, follow: false },
     };
   }
   const canonical = [base, l, ...path].join("/");
   const title = [
     p?.name[l] ?? r?.name[l] ?? (pages[page] ? tr(l)(...pages[page]) : ""),
-    shopTitle(l),
+    s.settings.brand[l],
   ]
     .filter(Boolean)
     .join(" | ");

@@ -4,7 +4,7 @@ import { readFileSync } from "node:fs";
 import { readFile, readdir } from "node:fs/promises";
 import type { PGlite } from "@electric-sql/pglite";
 import { cache } from "react";
-import { contactWhatsApp } from "./contact";
+import { businessDefaults } from "./business";
 import type {
   Store,
   Product,
@@ -122,8 +122,8 @@ export const store = cache(
       recipes,
       zones,
       settings: {
+        ...businessDefaults,
         ...settings[0].data,
-        whatsapp: settings[0].data.whatsapp || contactWhatsApp,
       },
       free: settings[0].free_at,
       instagram,

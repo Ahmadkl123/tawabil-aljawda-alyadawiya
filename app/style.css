@@ -150,7 +150,11 @@ header .wrap {
   letter-spacing: 0.35em;
   color: var(--clay);
 }
+.official-logo {
+  border-radius: 50%;
+}
 .brand img {
+  width: auto;
   height: 76px;
   max-width: 180px;
   object-fit: contain;

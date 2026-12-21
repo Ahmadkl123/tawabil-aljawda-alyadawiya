@@ -4,7 +4,7 @@ import { motion } from "framer-motion";
 import { useShop, useBag } from "./state";
 import { Star, Arrow, Art, Support, Brand } from "./ui";
 import { Grid } from "./products";
-import { instagram, type Recipe } from "@/lib/model";
+import { type Recipe } from "@/lib/model";
 export function Home({ notice }: { notice: React.ReactNode }) {
   const { s, l, t, url } = useShop();
   const seen = useBag((b) => b.seen);
@@ -139,8 +139,11 @@ export function Home({ notice }: { notice: React.ReactNode }) {
         <section>
           <div className="section-title">
             <h2>{t("Instagram", "إنستغرام")}</h2>
-            <a href={instagram} target="_blank" rel="noreferrer">
-              {t("Suivez-nous", "تابعونا")} <bdi dir="ltr">@hanane_t_j_l</bdi>{" "}
+            <a href={s.settings.instagram} target="_blank" rel="noreferrer">
+              {t("Suivez-nous", "تابعونا")}{" "}
+              <bdi dir="ltr">
+                @{new URL(s.settings.instagram).pathname.split("/")[1]}
+              </bdi>{" "}
               <Arrow />
             </a>
           </div>
@@ -279,8 +282,11 @@ export function About() {
               "نسعى للحفاظ على تراث المطبخ المغربي، من فتل حبات الكسكس إلى مزج التوابل، ونقله إلى مائدتكم.",
             )}
         </p>
-        <a href={instagram}>
-          {t("Instagram", "إنستغرام")} · <bdi dir="ltr">@hanane_t_j_l</bdi>
+        <a href={s.settings.instagram}>
+          {t("Instagram", "إنستغرام")} ·{" "}
+          <bdi dir="ltr">
+            @{new URL(s.settings.instagram).pathname.split("/")[1]}
+          </bdi>
         </a>
         {a.email && <a href={"mailto:" + a.email}>{a.email}</a>}
         <Support message={t("Bonjour", "مرحبا")} />

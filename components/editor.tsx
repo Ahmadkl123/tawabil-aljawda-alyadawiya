@@ -170,7 +170,11 @@ export function Editor({
         section === "settings"
           ? {
               free: cents("free") || null,
-              whatsapp: val("whatsapp") || undefined,
+              brand: text("brand"),
+              phone: val("phone"),
+              whatsapp: val("whatsapp"),
+              instagram: val("instagram"),
+              facebook: val("facebook"),
               email: val("email") || undefined,
               history: optional("history"),
               process: optional("process"),
@@ -449,7 +453,43 @@ export function Editor({
         <>
           <label>
             {t("WhatsApp", "واتساب")} <bdi dir="ltr">(+212…)</bdi>
-            <input name="whatsapp" type="tel" defaultValue={cfg.whatsapp} />
+            <input
+              required
+              dir="ltr"
+              name="whatsapp"
+              type="tel"
+              defaultValue={cfg.whatsapp}
+            />
+          </label>
+          <label>
+            {t("Téléphone", "الهاتف")}
+            <input
+              required
+              dir="ltr"
+              name="phone"
+              type="tel"
+              defaultValue={cfg.phone}
+            />
+          </label>
+          <label>
+            {t("Profil Instagram", "حساب إنستغرام")}
+            <input
+              required
+              dir="ltr"
+              name="instagram"
+              type="url"
+              defaultValue={cfg.instagram}
+            />
+          </label>
+          <label>
+            {t("Page Facebook", "صفحة فيسبوك")}
+            <input
+              required
+              dir="ltr"
+              name="facebook"
+              type="url"
+              defaultValue={cfg.facebook}
+            />
           </label>
           <label>
             {t("E-mail", "البريد الإلكتروني")}
@@ -468,6 +508,7 @@ export function Editor({
               defaultValue={s.free ? s.free / 100 : ""}
             />
           </label>
+          {pair("brand", t("Nom de la marque", "اسم العلامة"), cfg.brand, true)}
           {pair("announcement", t("Annonce", "الإعلان"), cfg.announcement)}
           {pair("history", t("Histoire", "تاريخ التعاونية"), cfg.history)}
           {pair("process", t("Savoir-faire", "الحرفة"), cfg.process)}

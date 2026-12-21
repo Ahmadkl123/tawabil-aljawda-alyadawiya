@@ -12,15 +12,9 @@ import {
   Banknote,
 } from "lucide-react";
 import { MotionConfig } from "framer-motion";
-import {
-  tr,
-  type Account,
-  type Store,
-  type Lang,
-  statuses,
-  instagram,
-} from "@/lib/model";
+import { tr, type Account, type Store, type Lang, statuses } from "@/lib/model";
 import { useBag, Context, type Panel, useShop } from "./state";
+import { BusinessLinks } from "./business-links";
 import { Brand, Star, Modal, Support, Arrow } from "./ui";
 import { Home, Recipes, RecipePage, About } from "./home";
 import { AccountPage } from "./account";
@@ -247,9 +241,7 @@ function Page({ path, s, l, user, category, query, status, grams }: Props) {
         <div className="wrap grid gap-9 md:grid-cols-3">
           <div className="stack items-start">
             <Brand />
-            <a href={instagram} dir="ltr">
-              @hanane_t_j_l
-            </a>
+            <BusinessLinks />
             {locale}
           </div>
           <div className="stack items-start">{links}</div>
@@ -343,6 +335,7 @@ function Page({ path, s, l, user, category, query, status, grams }: Props) {
               {locale}
               {links}
               {cats}
+              <BusinessLinks />
               <Link href={url("/compte")} onClick={() => open(null)}>
                 {account}
               </Link>
