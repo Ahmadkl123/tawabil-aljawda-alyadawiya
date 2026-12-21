@@ -16,11 +16,10 @@ type State = {
   seen: string[];
   city: string;
   code: string;
-  percent: number;
 };
 export const useBag = create<State>()(
   persist<State>(
-    () => ({ items: {}, likes: [], seen: [], city: "", code: "", percent: 0 }),
+    () => ({ items: {}, likes: [], seen: [], city: "", code: "" }),
     { name: "jawda-cart-1", skipHydration: true },
   ),
 );
@@ -38,18 +37,17 @@ export function basket(store: Store, b: State) {
       .map((v) => ({ p, v, qty: b.items[v.id] })),
   );
   const subtotal = rows.reduce((sum, { v, qty }) => sum + price(v) * qty, 0);
-  const discount = Math.round((subtotal * b.percent) / 100);
-  const zone = store.zones.find((z) => z.id === b.city);
-  const fee = store.free && subtotal - discount >= store.free ? 0 : zone?.fee;
   return {
     rows,
     subtotal,
-    fee,
-    discount,
-    total: subtotal - discount + (fee ?? 0),
     invalid:
       rows.length !== Object.keys(b.items).length ||
-      rows.some(({ v, qty }) => qty > v.stock),
+      rows.some(
+        ({ v, qty }) =>
+          !Number.isInteger(qty) ||
+          qty > Math.min(v.stock, 99) ||
+          price(v) <= 0,
+      ),
   };
 }
 export type Panel = "menu" | "bag" | "search" | "filters" | Product | null;
@@ -60,6 +58,7 @@ export const Context = createContext<{
   panel: Panel;
   open: (p: Panel) => void;
   notify: (message: string) => void;
+  notice: string;
 } | null>(null);
 export function useShop() {
   const ctx = useContext(Context)!;

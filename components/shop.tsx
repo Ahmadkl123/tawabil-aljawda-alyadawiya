@@ -46,11 +46,8 @@ export default function Shop(props: Props) {
   }, []);
   return (
     <MotionConfig reducedMotion="user">
-      <Context.Provider value={{ ...props, panel, open, notify }}>
+      <Context.Provider value={{ ...props, panel, open, notify, notice }}>
         <Page {...props} />
-        <div className="cart-toast" aria-live="polite" aria-atomic="true">
-          {notice && <span>{notice}</span>}
-        </div>
       </Context.Provider>
     </MotionConfig>
   );
@@ -66,7 +63,7 @@ function Page({
   grams,
   direct,
 }: Props) {
-  const { t, url, open, panel } = useShop(),
+  const { t, url, open, panel, notice } = useShop(),
     [page, id] = path,
     router = useRouter(),
     b = useBag();
@@ -353,7 +350,12 @@ function Page({
           }
         >
           {panel === "bag" ? (
-            <Cart drawer />
+            <>
+              <div className="cart-toast" role="status" aria-live="polite">
+                {notice && <span>{notice}</span>}
+              </div>
+              <Cart drawer />
+            </>
           ) : panel === "menu" ? (
             <nav className="stack items-start">
               {locale}

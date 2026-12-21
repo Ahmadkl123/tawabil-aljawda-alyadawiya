@@ -11,10 +11,9 @@ for r in select * from (values
 ('paprika','Paprika doux','فلفل أحمر حلو','epices','spices:2',1800,true),
 ('couscous-fin','Couscous fin','كسكس رقيق','couscous','collections:1',3000,true),
 ('curcuma','Curcuma moulu','كركم مطحون','epices','spices:0',1600,true),
-('ras-el-hanout','Ras el-hanout','رأس الحانوت','melanges','spices:4',3200,true),
+('ras-el-hanout','Ras el-hanout','رأس الحانوت','melanges','spices:4',3200,false),
 ('poivre','Poivre noir','فلفل أسود','epices','spices:3',2600,false),
 ('cannelle','Cannelle moulue','قرفة مطحونة','epices','blends:4',1900,false),
-('cumin','Cumin moulu','كمون مطحون','epices','blends:0',2300,false),
 ('cardamome','Cardamome','هيل','epices','spices:1',4000,false),
 ('grillades','Mélange pour grillades','بهارات المشاوي','melanges','blends:1',2000,false),
 ('curry','Curry','كاري','melanges','blends:5',1900,false)
@@ -26,7 +25,13 @@ insert into product_variants select r.id||'-'||g,r.id,g,r.price*n,case when r.id
 (values (case when r.cat='couscous' then 500 else 100 end,1),(case when r.cat='couscous' then 1000 else 250 end,2)) as a(g,n);
 end loop; end $$;
 insert into product_images values ('paprika','collections:0',1);
-insert into delivery_zones values ('rabat','{"fr":"Rabat","ar":"الرباط"}',2000),('casablanca','{"fr":"Casablanca","ar":"الدار البيضاء"}',3000);
+-- Owner-provided test offer. Reuse the exact name and package photo, never the live stock.
+insert into products(id,name,category,description,featured,created_at)
+select 'cumin', name, category, '{"fr":"Offre de démonstration uniquement.","ar":"عرض للتجربة فقط."}', true, clock_timestamp()
+from product_drafts where catalog_no=1;
+insert into product_images select 'cumin', image, 0 from product_drafts where catalog_no=1;
+insert into product_variants values ('cumin-100','cumin',100,1500,null,100);
+insert into delivery_zones values ('rabat','{"fr":"Rabat","ar":"الرباط"}',2000),('casablanca','{"fr":"Casablanca","ar":"الدار البيضاء"}',2500);
 insert into coupons values('DEMO10',10,true);
 update settings set free_at=30000;
 insert into recipes values ('couscous-legumes','{"fr":"Couscous aux sept légumes","ar":"كسكس بسبع خضر"}','collections:3',60,

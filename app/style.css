@@ -739,6 +739,10 @@ body:has(dialog[open]) {
   }
 }
 @media (max-width: 750px) {
+  /* Checkout already has a WhatsApp action and a footer contact link. */
+  body:has(#checkout) .floating {
+    display: none;
+  }
   .wrap {
     width: 90%;
   }

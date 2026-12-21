@@ -7,6 +7,28 @@ React Hook Form, Zod and Supabase PostgreSQL, Auth and Storage.
 
 ## Local preview
 
+### Isolated checkout demo
+
+Run `npm run build` then `npm run demo` to start the loopback-only preview on port 3001,
+even when the main site has Supabase credentials. The launcher sets the database
+URL and Supabase settings to empty values for the child process. Restarting
+resets the in-memory database. Use a private browser window for a fresh cart.
+
+Open the [French](http://127.0.0.1:3001/fr/produits?q=cumin) or
+[Arabic](http://127.0.0.1:3001/ar/produits?q=cumin) cumin card.
+The sample starts with 100 packs of 100 g at 15 MAD each. Select Casablanca
+to add 25 MAD delivery. One pack totals 40 MAD on delivery. Two packs with
+`DEMO10` total 52 MAD. WhatsApp opens an external draft. Do not send test data.
+
+For staff testing, [sign in locally](http://127.0.0.1:3001/fr/compte)
+as `admin@example.test` with the generated password in the ignored
+`.env.demo.local` file. Open [Administration](http://127.0.0.1:3001/fr/admin).
+Use **Produits → Modifier** for weight, price, stock and **Actif**, and
+**Livraison → Modifier** for city fees. **Commandes** and **Vue générale**
+check for new orders every three seconds while visible.
+
+### Development
+
 Use Node 22 LTS and npm. From the project root run
 
 ```sh

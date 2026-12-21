@@ -101,8 +101,9 @@ export const store = cache(
            search_text, seo, coalesce(storage_url, image, '') as image
          from product_drafts d where (image is not null or $1)
            and not exists (select from products p where p.id=d.id)
+           and not exists (select from product_images i where $2 and i.url=d.image)
          order by catalog_no`,
-        [admin],
+        [admin, demo],
       ),
       query<Store["categories"][number]>(
         "select * from categories order by position,id",

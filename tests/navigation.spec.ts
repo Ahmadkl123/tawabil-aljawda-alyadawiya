@@ -32,6 +32,8 @@ for (const lang of ["fr", "ar"]) {
       await page.locator("main article .add").first().click();
       await expect(page.locator("header .count")).toHaveText("1");
       await expect(page.locator(".cart-toast span")).toBeVisible();
+      await expect(page.getByRole("dialog")).toBeVisible();
+      await page.keyboard.press("Escape");
       await expect(page.getByRole("dialog")).toHaveCount(0);
       await page.goto("/" + lang + "/no-such-page");
       await expect(

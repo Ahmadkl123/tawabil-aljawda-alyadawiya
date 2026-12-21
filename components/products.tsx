@@ -90,8 +90,27 @@ function useBuyNow() {
   return { busy, error, buy };
 }
 
+function useAddToCart(p: Product) {
+  const { l, t, open, notify } = useShop();
+  return (v: Variant, qty: number) => {
+    const n = (useBag.getState().items[v.id] ?? 0) + qty;
+    if (!p.active || !v.grams || price(v) <= 0 || n > Math.min(99, v.stock))
+      return;
+    change(v.id, n, v.stock);
+    notify(
+      [
+        t("Ajouté au panier", "تمت الإضافة إلى السلة"),
+        p.name[l],
+        weight(v.grams, l) + " × " + qty,
+      ].join(" · "),
+    );
+    open("bag");
+  };
+}
+
 function ProductCard({ p }: { p: Product }) {
-  const { l, t, url, open, notify } = useShop();
+  const { l, t, url, open } = useShop();
+  const add = useAddToCart(p);
   const [choice, choose] = useState("");
   const v =
     p.variants.find((x) => x.id === choice) ??
@@ -101,18 +120,6 @@ function ProductCard({ p }: { p: Product }) {
   const { busy, error, buy } = useBuyNow();
   const link = url("/produit/" + p.id + (v ? "?poids=" + v.grams : ""));
   const available = p.active && v && v.stock > 0 && v.grams > 0 && price(v) > 0;
-  function add() {
-    const n = (useBag.getState().items[v.id] ?? 0) + 1;
-    if (n > Math.min(99, v.stock)) return;
-    change(v.id, n, v.stock);
-    notify(
-      [
-        t("Ajouté au panier", "تمت الإضافة إلى السلة"),
-        p.name[l],
-        weight(v.grams, l) + " × " + n,
-      ].join(" · "),
-    );
-  }
   return (
     <article className="product product-card">
       <div className="relative">
@@ -172,7 +179,7 @@ function ProductCard({ p }: { p: Product }) {
           buy={available ? () => buy(v, 1) : undefined}
           add={
             available && (items[v.id] ?? 0) < Math.min(v.stock, 99)
-              ? add
+              ? () => add(v, 1)
               : undefined
           }
         />
@@ -234,7 +241,8 @@ export function Detail({
   quick?: boolean;
   grams?: number;
 }) {
-  const { l, t, url, open, s } = useShop();
+  const { l, t, url, s, open } = useShop();
+  const add = useAddToCart(p);
   const direct = useBuyNow();
   const [image, select] = useState(0),
     [zoom, enlarge] = useState(false),
@@ -251,10 +259,12 @@ export function Detail({
         seen: [p.id, ...b.seen.filter((i) => i !== p.id)].slice(0, 5),
       }));
   }, [p.id, quick]);
-  function add() {
-    change(v.id, (items[v.id] ?? 0) + qty, v.stock);
-    open("bag");
-  }
+  if (!v)
+    return (
+      <p>
+        {t("Vente en ligne indisponible.", "الشراء عبر الموقع غير متاح حالياً.")}
+      </p>
+    );
   return (
     <>
       <div className="grid md:grid-cols-2 gap-8 lg:gap-14">
@@ -330,7 +340,7 @@ export function Detail({
           <button
             className="btn"
             disabled={qty + (items[v.id] ?? 0) > Math.min(v.stock, 99)}
-            onClick={add}
+            onClick={() => add(v, qty)}
           >
             {t("Ajouter au panier", "أضف إلى السلة")}
           </button>

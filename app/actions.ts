@@ -6,32 +6,63 @@ import { identity, previewToken, supabase } from "@/lib/auth";
 import { contact, slug } from "@/lib/model";
 import { revalidatePath } from "next/cache";
 const code = z.string().trim().toUpperCase().max(40);
-export async function availableNow(id: string, qty: number, expected: number) {
-  if (
-    !z.string().min(1).max(120).safeParse(id).success ||
-    !z.int().min(1).max(99).safeParse(qty).success ||
-    !z.int().positive().max(10000000).safeParse(expected).success
-  )
-    return false;
-  const rows = await query(
-    `select 1 from product_variants v
-    join products p on v.product=p.id
-    where v.id=$1 and p.active and v.stock >= $2 and coalesce(v.sale,v.price)=$3`,
-    [id, qty, expected],
+const quoteInput = z.object({
+  items: z
+    .array(
+      z.object({
+        id: z.string().min(1).max(120),
+        qty: z.int().min(1).max(99),
+        price: z.int().positive().max(10000000),
+      }),
+    )
+    .min(1)
+    .max(50),
+  city: z.union([slug, z.literal("")]),
+  code,
+});
+
+// One snapshot for the basket, delivery threshold, zone and coupon.
+// checkout() takes the row locks and recomputes these at confirmation.
+export async function quote(input: unknown) {
+  const parsed = quoteInput.safeParse(input);
+  if (!parsed.success) return null;
+  const { items, city, code } = parsed.data;
+  if (new Set(items.map((i) => i.id)).size !== items.length) return null;
+  const [row] = await query<{
+    subtotal: number;
+    valid: boolean;
+    fee: number | null;
+    threshold: number | null;
+    percent: number | null;
+  }>(
+    `select sum(coalesce(v.sale,v.price)::bigint * i.qty)::float8 subtotal,
+    bool_and(p.active and v.stock >= i.qty and coalesce(v.sale,v.price)=i.price) valid,
+    (select fee from delivery_zones where id=$2) fee,
+    (select free_at from settings where id=1) threshold,
+    (select percent from coupons where id=$3 and active) percent
+    from jsonb_to_recordset($1::jsonb) i(id text, qty int, price int)
+    join product_variants v on v.id=i.id join products p on p.id=v.product
+    having count(*)=$4`,
+    [JSON.stringify(items), city, code, items.length],
   );
-  return rows.length === 1;
+  if (!row?.valid || (city && row.fee === null)) return null;
+  const { subtotal, threshold, percent } = row;
+  const discount = code && percent ? Math.round((subtotal * percent) / 100) : 0;
+  const fee = !city
+    ? null
+    : threshold && subtotal - discount >= threshold
+      ? 0
+      : row.fee;
+  const total = fee === null ? null : subtotal - discount + fee;
+  if (subtotal + (fee ?? 0) > 2147483647) return null;
+  return { subtotal, discount, fee, total, invalidCode: !!code && !percent };
 }
-export async function coupon(input: string) {
-  const parsed = code.safeParse(input);
-  if (!parsed.success) return 0;
-  return (
-    (
-      await query<{ percent: number }>(
-        "select percent from coupons where id=$1 and active",
-        [parsed.data],
-      )
-    )[0]?.percent ?? 0
-  );
+export async function availableNow(id: string, qty: number, expected: number) {
+  return !!(await quote({
+    items: [{ id, qty, price: expected }],
+    city: "",
+    code: "",
+  }));
 }
 const checkout = z.object({
   contact,

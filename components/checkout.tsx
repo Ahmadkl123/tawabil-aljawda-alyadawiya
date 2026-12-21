@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { Trash2, CheckCircle2 } from "lucide-react";
-import { useRouter } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import {
   price,
   money,
@@ -14,10 +14,38 @@ import {
   statuses,
   type Contact,
 } from "@/lib/model";
-import { place, coupon } from "@/app/actions";
+import { place, quote } from "@/app/actions";
 import { useBag, change, basket, useShop } from "./state";
 import { Art, Arrow } from "./ui";
 import { Counter } from "./products";
+type Quote = Awaited<ReturnType<typeof quote>>;
+
+function useQuote(key: string) {
+  const [response, setResponse] = useState<{ key: string; value: Quote }>();
+  const [retry, repeat] = useState(0);
+  useEffect(() => {
+    if (!key) return;
+    let active = true;
+    const timer = setTimeout(() => {
+      quote(JSON.parse(key))
+        .catch(() => null)
+        .then((value) => {
+          if (active) setResponse({ key, value });
+        });
+    }, 100);
+    return () => {
+      active = false;
+      clearTimeout(timer);
+    };
+  }, [key, retry]);
+  return {
+    result: response?.key === key ? response.value : undefined,
+    refresh: () => {
+      setResponse(undefined);
+      repeat((n) => n + 1);
+    },
+  };
+}
 export function Cart({
   checkout = false,
   drawer = false,
@@ -30,16 +58,28 @@ export function Cart({
   const { s, l, t, url, open, user } = useShop(),
     saved = useBag(),
     router = useRouter();
+  const channel = useSearchParams().get("via");
+  const whatsappOnly =
+    !!s.settings.whatsapp && checkout && channel === "whatsapp";
   // A direct purchase never replaces or clears the persisted basket or its coupon.
-  const [offer, setOffer] = useState({ code: "", percent: 0 });
+  const [offer, setOffer] = useState({ code: "" });
   const b = direct
     ? { ...saved, ...offer, items: { [direct.id]: direct.qty } }
     : saved;
   const apply = direct ? setOffer : (v: typeof offer) => useBag.setState(v);
-  const { rows, subtotal, discount, total, fee, invalid } = basket(s, b);
+  const { rows, subtotal: estimate, invalid } = basket(s, b);
+  const request = {
+    items: rows.map(({ v, qty }) => ({ id: v.id, qty, price: price(v) })),
+    city: b.city,
+    code: b.code,
+  };
+  const { result, refresh } = useQuote(
+    invalid || !rows.length ? "" : JSON.stringify(request),
+  );
+  const { subtotal = estimate, discount = 0, total, fee } = result ?? {};
+  const ready = total != null && !result?.invalidCode && !invalid;
   const [code, edit] = useState(b.code),
-    [error, report] = useState(""),
-    [badCoupon, bad] = useState(false);
+    [error, report] = useState("");
   const [ticket] = useState(() => crypto.randomUUID());
   const {
     register,
@@ -84,21 +124,42 @@ export function Cart({
   const zone = s.zones.find((z) => z.id === b.city);
   async function order(data: Contact, viaWhatsApp = false) {
     report("");
-    if (invalid || !zone) return;
-    if (viaWhatsApp && s.settings.whatsapp) {
-      const message = [
-        t("Commande de ", "طلب من ") + data.name,
-        data.phone,
-        ...lines,
-        t("Total : ", "الإجمالي: ") + money(total),
-        zone.name[l],
-        data.address,
-        data.notes,
-      ].join("\n");
-      window.location.assign(whatsapp(s.settings.whatsapp, message));
-      return;
-    }
+    if (!ready || !zone || total == null || fee == null) return;
     try {
+      if (viaWhatsApp && s.settings.whatsapp) {
+        const latest = await quote(request);
+        if (
+          !latest ||
+          latest.invalidCode ||
+          latest.total !== total ||
+          latest.discount !== discount ||
+          latest.fee !== fee
+        ) {
+          refresh();
+          router.refresh();
+          report(
+            t(
+              "Vérifiez les nouveaux montants avant de continuer.",
+              "راجع المبالغ الجديدة قبل المتابعة.",
+            ),
+          );
+          return;
+        }
+        const message = [
+          t("Commande de ", "طلب من ") + data.name,
+          data.phone,
+          ...lines,
+          t("Sous-total : ", "المجموع الفرعي: ") + money(subtotal),
+          t("Livraison : ", "التوصيل: ") + money(fee),
+          ...(discount ? [t("Remise : ", "الخصم: ") + money(discount)] : []),
+          t("Total : ", "الإجمالي: ") + money(total),
+          zone.name[l],
+          data.address,
+          data.notes,
+        ].join("\n");
+        window.location.assign(whatsapp(s.settings.whatsapp, message));
+        return;
+      }
       const ref = await place({
         ticket,
         contact: data,
@@ -107,7 +168,7 @@ export function Cart({
         total,
       });
       if (ref) {
-        if (!direct) useBag.setState({ items: {}, code: "", percent: 0 });
+        if (!direct) useBag.setState({ items: {}, code: "" });
         router.replace(url("/confirmation/" + ref));
         return;
       }
@@ -120,6 +181,7 @@ export function Cart({
         "تعذر حفظ الطلب. تحقق من المخزون والرمز والسعر وحاول مجددا.",
       ),
     );
+    refresh();
     router.refresh();
   }
   if (
@@ -178,9 +240,17 @@ export function Cart({
           method="post"
           noValidate
           className="stack"
-          onSubmit={handleSubmit((data) => order(data))}
+          onSubmit={handleSubmit((data) => order(data, whatsappOnly))}
         >
           <h2>{t("Livraison", "التوصيل")}</h2>
+          {whatsappOnly && (
+            <p>
+              {t(
+                "Vérifiez votre commande puis envoyez le message dans WhatsApp.",
+                "راجع طلبك ثم أرسل الرسالة عبر واتساب.",
+              )}
+            </p>
+          )}
           {user?.addresses.map((a) => (
             <button
               className="pill"
@@ -307,11 +377,9 @@ export function Cart({
         {!checkout && shipping}
         <form
           className="flex gap-2"
-          onSubmit={async (e) => {
+          onSubmit={(e) => {
             e.preventDefault();
-            const percent = await coupon(code);
-            bad(!percent);
-            apply({ code: percent ? code : "", percent });
+            apply({ code: code.trim().toUpperCase() });
           }}
         >
           <input
@@ -322,16 +390,43 @@ export function Cart({
           />
           <button>{t("Appliquer", "تطبيق")}</button>
         </form>
-        {badCoupon && <small>{t("Code invalide", "رمز غير صالح")}</small>}
+        {result?.invalidCode && (
+          <small role="alert">{t("Code invalide", "رمز غير صالح")}</small>
+        )}
+        {result === null && (
+          <p role="alert">
+            {t(
+              "Impossible de valider le prix, le stock ou la livraison.",
+              "تعذر التحقق من السعر أو المخزون أو التوصيل.",
+            )}{" "}
+            <button
+              className="underline"
+              onClick={() => {
+                refresh();
+                router.refresh();
+              }}
+            >
+              {t("Actualiser", "تحديث")}
+            </button>
+          </p>
+        )}
+        {!s.zones.length && (
+          <p role="alert">
+            {t(
+              "Livraison indisponible pour le moment. Contactez-nous.",
+              "التوصيل غير متاح حالياً. تواصلوا معنا.",
+            )}
+          </p>
+        )}
         <div className="between">
           {t("Sous-total", "المجموع الفرعي")}
           <span>{money(subtotal)}</span>
         </div>
-        {discount > 0 && (
+        {b.code && (
           <div className="between">
             <button
               onClick={() => {
-                apply({ code: "", percent: 0 });
+                apply({ code: "" });
                 edit("");
               }}
             >
@@ -342,11 +437,11 @@ export function Cart({
         )}
         <div className="between">
           {t("Livraison", "التوصيل")}
-          <span>{fee === undefined ? "—" : money(fee)}</span>
+          <span>{fee == null ? "—" : money(fee)}</span>
         </div>
         <strong className="between text-xl">
           {t("Total", "الإجمالي")}
-          <span>{fee === undefined ? "—" : money(total)}</span>
+          <span>{total == null ? "—" : money(total)}</span>
         </strong>
         {error && <p role="alert">{error}</p>}
         {checkout ? (
@@ -354,14 +449,18 @@ export function Cart({
             <button
               form="checkout"
               className="btn"
-              disabled={invalid || isSubmitting || !zone}
+              disabled={!ready || isSubmitting || !zone}
             >
-              {isSubmitting ? "…" : t("Confirmer la commande", "تأكيد الطلب")}
+              {isSubmitting
+                ? "…"
+                : whatsappOnly
+                  ? t("Commander sur WhatsApp", "الطلب عبر واتساب")
+                  : t("Confirmer la commande", "تأكيد الطلب")}
             </button>
-            {s.settings.whatsapp && (
+            {s.settings.whatsapp && !whatsappOnly && (
               <button
                 className="btn outline-btn"
-                disabled={invalid || !zone || isSubmitting}
+                disabled={!ready || !zone || isSubmitting}
                 onClick={handleSubmit((data) => order(data, true))}
               >
                 {t("Commander sur WhatsApp", "الطلب عبر واتساب")}
@@ -370,13 +469,34 @@ export function Cart({
           </>
         ) : (
           <>
-            {!invalid && (
+            {!invalid && result && !result.invalidCode && (
               <Link
                 href={url("/commande")}
                 className="btn"
                 onClick={() => open(null)}
               >
                 {t("Passer la commande", "إتمام الطلب")} <Arrow />
+              </Link>
+            )}
+            {s.settings.whatsapp &&
+              !invalid &&
+              result &&
+              !result.invalidCode && (
+                <Link
+                  href={url("/commande?via=whatsapp")}
+                  className="btn outline-btn"
+                  onClick={() => open(null)}
+                >
+                  {t("Commander sur WhatsApp", "الطلب عبر واتساب")}
+                </Link>
+              )}
+            {drawer ? (
+              <button className="underline" onClick={() => open(null)}>
+                {t("Continuer mes achats", "متابعة التسوق")}
+              </button>
+            ) : (
+              <Link className="underline text-center" href={url("/produits")}>
+                {t("Continuer mes achats", "متابعة التسوق")}
               </Link>
             )}
             {drawer && (

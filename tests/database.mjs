@@ -192,6 +192,52 @@ test("Checkout and access boundaries", async (t) => {
   await assert.rejects(buy(13, 22800), /stock/);
   assert.equal(await stock(), 12);
   const key = crypto.randomUUID();
+  const sampleBuy = (qty, total, code = "") =>
+    one(
+      `select checkout($1,null,'{"phone":"preview","city":"casablanca","name":"Preview"}',$2,$3,$4) as ref`,
+      [
+        crypto.randomUUID(),
+        JSON.stringify([{ id: "cumin-100", qty }]),
+        code,
+        total,
+      ],
+    );
+  await db.exec("begin");
+  await db.exec("savepoint before_checkout");
+  await assert.rejects(sampleBuy(1, 1500), /price/);
+  await db.exec("rollback to before_checkout");
+  const sampleOrder = await sampleBuy(1, 4000);
+  assert.deepEqual(
+    await one(
+      "select subtotal,fee,discount,total,payment,status from orders where id=$1",
+      [sampleOrder.ref],
+    ),
+    {
+      subtotal: 1500,
+      fee: 2500,
+      discount: 0,
+      total: 4000,
+      payment: "cod",
+      status: "pending",
+    },
+  );
+  assert.equal(
+    (await one("select stock from product_variants where id='cumin-100'"))
+      .stock,
+    99,
+  );
+  const discounted = await sampleBuy(2, 5200, "DEMO10");
+  assert.equal(
+    (await one("select discount from orders where id=$1", [discounted.ref]))
+      .discount,
+    300,
+  );
+  const free = await sampleBuy(20, 30000);
+  assert.equal(
+    (await one("select fee from orders where id=$1", [free.ref])).fee,
+    0,
+  );
+  await db.exec("rollback");
   const { ref } = await buy(2, 4880, "DEMO10", key);
   assert.equal((await buy(2, 4880, "DEMO10", key)).ref, ref);
   assert.equal(await stock(), 10);

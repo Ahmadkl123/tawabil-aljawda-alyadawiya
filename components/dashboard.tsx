@@ -1,6 +1,7 @@
 "use client";
 import Link from "next/link";
-import { useState } from "react";
+import { useEffect, useState } from "react";
+import { useRouter } from "next/navigation";
 import {
   Plus,
   Star,
@@ -30,7 +31,14 @@ import {
   type Order,
   tr,
 } from "@/lib/model";
-import { setStatus, erase, save, notes, moderate } from "@/app/admin-actions";
+import {
+  setStatus,
+  erase,
+  save,
+  notes,
+  moderate,
+  orderCount,
+} from "@/app/admin-actions";
 import { Editor } from "./editor";
 import { OfficialUpload } from "./official-upload";
 import { ContactInbox } from "./contact-inbox";
@@ -307,6 +315,32 @@ export default function Dashboard({ data, l }: Props) {
     [result, report] = useState(""),
     [q, find] = useState("");
   const title = (k: Section) => t(tabs[k][0], tabs[k][1]);
+  const router = useRouter();
+  useEffect(() => {
+    if (tab !== "overview" && tab !== "orders") return;
+    let active = true,
+      pending = false;
+    async function check() {
+      if (document.hidden || pending) return;
+      pending = true;
+      try {
+        if ((await orderCount()) !== data.orders.length && active)
+          router.refresh();
+      } catch {
+        // A transient connection failure will be retried on the next poll.
+      } finally {
+        pending = false;
+      }
+    }
+    void check();
+    const timer = setInterval(check, 3000);
+    document.addEventListener("visibilitychange", check);
+    return () => {
+      active = false;
+      clearInterval(timer);
+      document.removeEventListener("visibilitychange", check);
+    };
+  }, [tab, router, data.orders.length]);
   const ok = (v: boolean) =>
     report(
       v

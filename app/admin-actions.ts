@@ -8,6 +8,13 @@ import { transferPhoto } from "@/lib/official-upload.mjs";
 import { slug, statuses } from "@/lib/model";
 import type { Editable } from "@/lib/admin";
 const plain = z.string().trim().min(1).max(4000);
+export async function orderCount() {
+  await staff();
+  const [row] = await query<{ count: number }>(
+    "select count(*)::int as count from orders",
+  );
+  return row.count;
+}
 const bilingual = z.object({ fr: plain, ar: plain });
 const image = z
   .string()

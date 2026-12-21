@@ -84,6 +84,12 @@ export function PhotoGallery({
               <span className="price">
                 {t("Prix sur demande", "السعر عند الطلب")}
               </span>
+              <small>
+                {t(
+                  "Vente en ligne indisponible. Contactez-nous pour le prix et le stock.",
+                  "الشراء عبر الموقع غير متاح حالياً. تواصلوا معنا لمعرفة السعر والتوفر.",
+                )}
+              </small>
               <PurchaseButtons />
             </div>
           </div>

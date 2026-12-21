@@ -4,6 +4,7 @@
   "type": "module",
   "scripts": {
     "dev": "next dev --webpack",
+    "demo": "node demo/start.mjs",
     "build": "next build --webpack",
     "test": "playwright test",
     "start": "next start",

@@ -77,12 +77,12 @@ test("signed-in order, fulfillment, CSV and verified review moderation", async (
   await expect(page.getByText("Aucune commande")).toBeVisible();
   await page.getByRole("button", { name: "Vue générale" }).click();
   await expect(page.locator(".panel h2")).toHaveText([
-    "43 DH",
+    "35 DH",
     "1",
     "1",
-    "43 DH",
+    "35 DH",
   ]);
-  await expect(page.locator("meter").last()).toHaveAttribute("value", "4300");
+  await expect(page.locator("meter").last()).toHaveAttribute("value", "3500");
   await expect(
     page.locator(".panel").filter({ hasText: "Meilleures ventes" }),
   ).toContainText("Cumin moulu");
