@@ -31,7 +31,7 @@ Registration and media uploads require Supabase.
 Use a dedicated project. Inspect existing tables before running migrations.
 Apply only pending files in [supabase/migrations](supabase/migrations) once in
 filename order using a linked Supabase CLI. The cooperative project already
-has the store, contact, reserved-variant and official photo draft migrations. The backend migration creates a restricted role named
+has the store, contact, reserved-variant, photo draft and bilingual catalog migrations. The backend migration creates a restricted role named
 `jawda_backend`. For a new installation, provision a unique password and enable
 LOGIN for this role separately. Keep the password out of SQL files, shell
 history, logs and source control. The connection uses the [Supabase root CA](https://supabase-downloads.s3-ap-southeast-1.amazonaws.com/prod/ssl/prod-ca-2021.crt)
@@ -87,8 +87,13 @@ have no stock, price, checkout or product detail route.
 3. Confirm **18 / 18** before launch. Local photos remain available until
    each transfer succeeds. Only the approved photos belong in this public bucket.
 4. Create approved collections, then use **Brouillons photo → Compléter**.
-   Only printed names on 8, 9, 10 and 13 and the printed 500 g on 13 are
-   prefilled. Confirm the names, descriptions, formats, prices and inventory.
+   Catalog numbers 1–9 correspond to photos 02–10 because the first attachment
+   was the logo. The duo (10) and peeled fava beans (18) have no matching
+   photo and appear only in the dashboard. All 20 entries have supplied names.
+   Only the salt has a confirmed weight. Confirm the packaging and identity
+   of 1–6, 10, 12, 14, 15 and 17 before completing those drafts. Bulk imports
+   of these IDs also require `ownerConfirmed: true`. Replace both provisional
+   tube labels and choose its actual collection. Supply all commercial data.
    A saved product replaces its photo entry. Activate it only when ready.
 5. Edit the brand names, WhatsApp, telephone, social profiles and optional
    email under **Paramètres**. The built-in official logo is used when

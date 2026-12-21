@@ -77,7 +77,12 @@ export type Settings = {
 export type Store = {
   photos: {
     id: string;
-    name: Text | null;
+    name: Text;
+    category: string;
+    catalog_no: number;
+    requires_confirmation: boolean;
+    search_text: string;
+    seo: Text;
     image: string;
     grams: number | null;
     sources: number[];

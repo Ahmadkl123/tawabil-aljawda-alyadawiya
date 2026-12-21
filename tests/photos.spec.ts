@@ -29,16 +29,33 @@ for (const lang of ["fr", "ar"])
       await gallery.screenshot({ path: info.outputPath("photos.png") });
       await buttons.nth(7).click();
       await expect(page.getByRole("dialog")).toContainText(
-        lang === "fr" ? "Vinaigre de pomme" : "خل التفاح",
+        lang === "fr" ? "Vinaigre de cidre" : "خل التفاح",
       );
       const href = await page.locator("dialog a").getAttribute("href");
       expect(href).toMatch(/^https:\/\/wa.me\/212697002018\?text=/);
       expect(decodeURIComponent(href!)).toContain("09");
       await page.keyboard.press("Escape");
+      await expect(gallery).not.toContainText(/Photo \d|الصورة \d/);
+      await expect(gallery).toContainText(
+        lang === "fr" ? "Cumin moulu" : "الكمون المطحون",
+      );
+      await expect(gallery).toContainText(
+        lang === "fr" ? "Pois chiches" : "الحمص",
+      );
+      await page
+        .locator("main input[type=search]")
+        .fill(lang === "ar" ? "fenouil" : "النافع");
+      await expect(gallery.locator("img")).toHaveCount(1);
+      await expect(gallery.locator("img")).toHaveAttribute(
+        "alt",
+        lang === "ar" ? "النافع" : "Graines de fenouil",
+      );
       // Streaming can send the initial 200 before notFound resolves.
       await page.goto("/" + lang + "/produit/photo-09");
       await expect(page.locator("main h1")).toHaveText("404");
-      await expect(page.locator("main button,script[type='application/ld+json']")).toHaveCount(0);
+      await expect(
+        page.locator("main button,script[type='application/ld+json']"),
+      ).toHaveCount(0);
     });
   }
 test("staff can complete a draft with no assumed sales data", async ({
@@ -54,17 +71,17 @@ test("staff can complete a draft with no assumed sales data", async ({
   await page.getByRole("button", { name: "Produits", exact: true }).click();
   await page.locator(".drafts summary").click();
   const drafts = page.locator(".drafts button");
-  await expect(drafts).toHaveCount(18);
+  await expect(drafts).toHaveCount(20);
   const modal = page.getByRole("dialog");
   await drafts.first().click();
-  for (const key of [
-    "namefr",
-    "namear",
-    "stock0",
-    "price0",
-    "grams0",
-    "category",
-  ])
+  await expect(modal.locator("[name=namefr]")).toHaveValue("Cumin moulu");
+  await expect(modal.locator("[name=namear]")).toHaveValue("الكمون المطحون");
+  await expect(modal.locator("[name=category]")).toHaveValue("epices");
+  await expect(modal.locator("[name=ownerConfirmed]")).toHaveAttribute(
+    "required",
+    "",
+  );
+  for (const key of ["stock0", "price0", "grams0"])
     await expect(modal.locator("[name=" + key + "]")).toHaveValue("");
   await expect(modal.locator("[name=active]")).not.toBeChecked();
   await expect(modal.locator("[name=id]")).toHaveValue("photo-02");
@@ -72,7 +89,7 @@ test("staff can complete a draft with no assumed sales data", async ({
     "/images/official/02.webp",
   );
   await page.keyboard.press("Escape");
-  await drafts.nth(11).click();
+  await drafts.nth(12).click();
   await expect(modal.locator("[name=grams0]")).toHaveValue("500");
   await expect(modal.locator("[name=namear]")).toHaveValue(
     "ملح الهيمالايا الوردي",

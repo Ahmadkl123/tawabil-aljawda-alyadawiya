@@ -471,19 +471,31 @@ export default function Dashboard({ data, l }: Props) {
                 <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
                   {s.photos.map((photo) => (
                     <div className="stack min-w-0" key={photo.id}>
-                      <Art className="photo" src={photo.image} alt={photo.id} />
+                      {photo.image ? (
+                        <Art
+                          className="photo"
+                          src={photo.image}
+                          alt={photo.name[l]}
+                        />
+                      ) : (
+                        <span>{t("Photo manquante", "الصورة غير متوفرة")}</span>
+                      )}
                       <div>
-                        <bdi dir="ltr">#{photo.sources.join(" / ")}</bdi>{" "}
-                        {photo.name?.[l] ??
-                          t("À identifier", "بانتظار تحديد الاسم")}
+                        <bdi dir="ltr">#{photo.catalog_no}</bdi> {photo.name[l]}
+                        {photo.requires_confirmation && (
+                          <small className="block">
+                            {t("À confirmer", "بانتظار التأكيد")}
+                          </small>
+                        )}
                       </div>
                       <button
                         className="pill"
                         onClick={() =>
                           edit({
                             draft: photo,
-                            images: [photo.image],
-                            name: photo.name ?? undefined,
+                            images: photo.image ? [photo.image] : [],
+                            name: photo.name,
+                            category: photo.category,
                           })
                         }
                       >

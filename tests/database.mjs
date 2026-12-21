@@ -17,17 +17,40 @@ test("Checkout and access boundaries", async (t) => {
     await db.exec(await readFile(file, "utf8"));
   const one = async (sql, args) => (await db.query(sql, args)).rows[0];
   await db.exec("set role jawda_backend");
-  const drafts = (await db.query("select * from product_drafts order by id"))
-    .rows;
+  const drafts = (
+    await db.query(
+      "select * from product_drafts where image is not null order by id",
+    )
+  ).rows;
   assert.equal(drafts.length, 18);
   assert.deepEqual(
     drafts.flatMap((d) => d.sources),
     Array.from({ length: 19 }, (_, i) => i + 2),
   );
   assert.deepEqual(
-    drafts.filter((d) => d.name).map((d) => d.id),
-    ["photo-08", "photo-09", "photo-10", "photo-13"],
+    drafts.filter((d) => d.requires_confirmation).map((d) => d.catalog_no),
+    [1, 2, 3, 4, 5, 6, 12, 14, 15, 17],
   );
+  assert.deepEqual(
+    (
+      await db.query(
+        "select catalog_no from product_drafts where image is null order by catalog_no",
+      )
+    ).rows.map((d) => d.catalog_no),
+    [10, 18],
+  );
+  assert.equal(
+    (
+      await one(
+        "select count(*)::int n from product_drafts where requires_confirmation and catalog_no=10",
+      )
+    ).n,
+    1,
+  );
+  for (const d of drafts) {
+    assert.ok(d.search_text.includes(d.name.ar));
+    assert.ok(d.seo.fr.includes(d.name.fr));
+  }
   assert.deepEqual(
     drafts.filter((d) => d.grams).map((d) => d.grams),
     [500],
@@ -101,7 +124,10 @@ test("Checkout and access boundaries", async (t) => {
   );
   for (const d of drafts) await transferPhoto(d, bucket, run, download);
   assert.equal(objects.size, 18);
-  const linked = await run("select * from product_drafts order by id", []);
+  const linked = await run(
+    "select * from product_drafts where image is not null order by id",
+    [],
+  );
   assert.equal(linked.filter((d) => d.storage_url.includes(d.id)).length, 18);
   await transferPhoto(
     linked[0],

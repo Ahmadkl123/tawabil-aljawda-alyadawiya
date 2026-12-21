@@ -51,6 +51,12 @@ export async function generateMetadata({ params }: Props) {
   const image = p?.images[0] ?? r?.image ?? s.settings.hero;
   return {
     title,
+    keywords:
+      page === "produits"
+        ? s.photos
+            .filter((photo) => !photo.requires_confirmation)
+            .map((photo) => photo.seo[l])
+        : undefined,
     description:
       p?.description[l] ||
       tr(l)(

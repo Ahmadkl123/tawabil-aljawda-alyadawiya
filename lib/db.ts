@@ -97,9 +97,12 @@ export const store = cache(
       // Only approved package photos. Hide them when their product is created,
       // including inactive products that staff have deliberately withheld.
       query<Store["photos"][number]>(
-        `select id, name, grams, sources, coalesce(storage_url, image) as image
-         from product_drafts d where not exists (select from products p where p.id=d.id)
-         order by id`,
+        `select id, name, grams, sources, category, catalog_no, requires_confirmation,
+           search_text, seo, coalesce(storage_url, image, '') as image
+         from product_drafts d where (image is not null or $1)
+           and not exists (select from products p where p.id=d.id)
+         order by catalog_no`,
+        [admin],
       ),
       query<Store["categories"][number]>(
         "select * from categories order by position,id",

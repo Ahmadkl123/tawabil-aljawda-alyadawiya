@@ -60,7 +60,7 @@ export function Home({ notice }: { notice: React.ReactNode }) {
         </div>
       </section>
       <div className="wrap blocks">
-        {s.categories.length > 0 && (
+        {s.categories.some((c) => c.image) && (
           <section>
             <div className="section-title">
               <h2>{t("Nos collections", "مجموعاتنا")}</h2>
@@ -69,19 +69,21 @@ export function Home({ notice }: { notice: React.ReactNode }) {
               </Link>
             </div>
             <div className="grid sm:grid-cols-3 gap-5">
-              {s.categories.map((c) => (
-                <Link
-                  key={c.id}
-                  className="tile"
-                  href={url("/produits?categorie=" + c.id)}
-                >
-                  <Art src={c.image} />
-                  <h3>
-                    {c.name[l]}
-                    <Arrow />
-                  </h3>
-                </Link>
-              ))}
+              {s.categories
+                .filter((c) => c.image)
+                .map((c) => (
+                  <Link
+                    key={c.id}
+                    className="tile"
+                    href={url("/produits?categorie=" + c.id)}
+                  >
+                    <Art src={c.image} />
+                    <h3>
+                      {c.name[l]}
+                      <Arrow />
+                    </h3>
+                  </Link>
+                ))}
             </div>
           </section>
         )}

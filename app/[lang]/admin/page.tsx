@@ -27,7 +27,9 @@ export default async function Admin({
       query<AdminData["reviews"][number]>(
         "select * from reviews order by verified,id",
       ),
-      query<{ id: string }>("select id from product_drafts order by id"),
+      query<{ id: string }>(
+        "select id from product_drafts where image is not null order by id",
+      ),
     ],
   );
   return (

@@ -195,6 +195,7 @@ export function Editor({
           : section === "products"
             ? {
                 ...common,
+                ownerConfirmed: f.has("ownerConfirmed"),
                 featured: f.has("featured"),
                 description: text("description"),
                 images: val("Photos")
@@ -280,6 +281,15 @@ export function Editor({
         media("image", e.image)}
       {section === "products" && (
         <>
+          {e.draft?.requires_confirmation && (
+            <label>
+              <input required type="checkbox" name="ownerConfirmed" />{" "}
+              {t(
+                "La coopérative a confirmé ce produit et sa photo.",
+                "أكدت التعاونية هوية هذا المنتج وصورته.",
+              )}
+            </label>
+          )}
           {pair("description", t("Description", "الوصف"), e.description, true)}
           <Media
             l={l}

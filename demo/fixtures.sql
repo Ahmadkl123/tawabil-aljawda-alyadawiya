@@ -3,7 +3,8 @@ insert into profiles(id,is_admin) values ('00000000-0000-4000-8000-000000000001'
 insert into categories values
 ('epices','{"fr":"Épices","ar":"التوابل"}','collections:0',1),
 ('couscous','{"fr":"Couscous","ar":"الكسكس"}','collections:1',2),
-('melanges','{"fr":"Mélanges d’épices","ar":"خلطات التوابل"}','collections:2',3);
+('melanges','{"fr":"Mélanges d’épices","ar":"خلطات التوابل"}','collections:2',3)
+on conflict (id) do update set image=excluded.image;
 do $$declare r record;
 begin
 for r in select * from (values

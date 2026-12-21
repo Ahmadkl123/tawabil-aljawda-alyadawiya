@@ -428,11 +428,48 @@ export function Catalog({
     </div>
   );
   const title = t("Filtres", "تصفية");
+  const matches = s.photos.filter(
+    (p) =>
+      (!cat || p.category === cat) &&
+      normalize(p.search_text).includes(normalize(search.trim())) &&
+      (!weightFilter || weightFilter === p.grams) &&
+      !min &&
+      !max &&
+      !stock &&
+      !promo,
+  );
   if (!s.products.length && s.photos.length)
     return (
       <>
         <h1>{t("Nos produits", "منتجاتنا")}</h1>
-        <PhotoGallery />
+        <div className="grid sm:grid-cols-2 gap-4">
+          <input
+            type="search"
+            aria-label={t("Rechercher", "ابحث")}
+            placeholder={t("Rechercher un produit", "ابحث عن منتج")}
+            value={search}
+            onChange={(e) => find(e.target.value)}
+          />
+          <select
+            aria-label={t("Collection", "المجموعة")}
+            value={cat}
+            onChange={(e) => filter(e.target.value)}
+          >
+            <option value="">
+              {t("Toutes les collections", "كل المجموعات")}
+            </option>
+            {s.categories.map((c) => (
+              <option value={c.id} key={c.id}>
+                {c.name[l]}
+              </option>
+            ))}
+          </select>
+        </div>
+        {matches.length ? (
+          <PhotoGallery matches={matches} />
+        ) : (
+          <p>{t("Aucun produit trouvé.", "لا توجد نتائج.")}</p>
+        )}
       </>
     );
   return (
@@ -480,7 +517,9 @@ export function Catalog({
           {list.length ? (
             <Grid products={list.slice(page * 8, page * 8 + 8)} />
           ) : (
-            <p>{t("Aucun produit trouvé.", "لا توجد نتائج.")}</p>
+            !matches.length && (
+              <p>{t("Aucun produit trouvé.", "لا توجد نتائج.")}</p>
+            )
           )}
           {list.length > 8 && (
             <div className="flex justify-center gap-3 mt-6">
@@ -501,14 +540,7 @@ export function Catalog({
           )}
         </div>
       </div>
-      {!cat &&
-        !search &&
-        !weightFilter &&
-        !min &&
-        !max &&
-        !stock &&
-        !promo &&
-        page === 0 && <PhotoGallery />}
+      {page === 0 && <PhotoGallery matches={matches} />}
       {drawer && (
         <Modal title={title} close={() => toggle(false)}>
           {filters}

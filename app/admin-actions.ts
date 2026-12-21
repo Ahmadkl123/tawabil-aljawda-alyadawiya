@@ -37,6 +37,7 @@ const variant = z
   })
   .refine((v) => v.sale === null || v.sale < v.price);
 const product = z.object({
+  ownerConfirmed: z.boolean().default(false),
   id: slug,
   name: bilingual,
   category: slug,
@@ -83,6 +84,28 @@ export async function save(
           .max(100)
           .parse(Array.isArray(input) ? input : [input]);
         if (previous && batch.length !== 1) return false;
+        // Apply the same draft gate to both the editor and bulk imports.
+        if (!previous) {
+          const pending = await query<{
+            id: string;
+            name: { fr: string; ar: string };
+            catalog_no: number;
+          }>(
+            "select id,name,catalog_no from product_drafts where requires_confirmation",
+          );
+          for (const p of batch) {
+            const draft = pending.find((d) => d.id === p.id);
+            if (
+              draft &&
+              (!p.ownerConfirmed ||
+                (draft.catalog_no === 12 &&
+                  (p.name.fr === draft.name.fr ||
+                    p.name.ar === draft.name.ar ||
+                    p.category === "a-identifier")))
+            )
+              return false;
+          }
+        }
         await query("select write_products($1,$2)", [
           json(batch),
           previous ? json(z.record(z.string(), z.int()).parse(previous)) : null,

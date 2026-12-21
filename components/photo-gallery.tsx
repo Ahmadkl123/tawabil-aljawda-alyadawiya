@@ -10,16 +10,21 @@ import type { Store } from "@/lib/model";
 
 type Photo = Store["photos"][number];
 
-export function PhotoGallery({ preview = false }: { preview?: boolean }) {
+export function PhotoGallery({
+  preview = false,
+  matches,
+}: {
+  preview?: boolean;
+  matches?: Photo[];
+}) {
   const { s, l, t, url } = useShop();
   const [selected, select] = useState<Photo | null>(null);
   if (!s.photos.length) return null;
   const photos = preview
-    ? s.photos.filter((p) => p.name).slice(0, 4)
-    : s.photos;
+    ? s.photos.filter((p) => [7, 8, 9, 13].includes(p.catalog_no))
+    : (matches ?? s.photos);
   if (!photos.length) return null;
-  const label = (p: Photo) =>
-    p.name?.[l] ?? t("Photo ", "الصورة ") + p.id.slice(-2);
+  const label = (p: Photo) => p.name[l];
   return (
     <section
       className="official-gallery mt-12"
@@ -62,6 +67,17 @@ export function PhotoGallery({ preview = false }: { preview?: boolean }) {
               </span>
             </span>
             <strong>{label(p)}</strong>
+            {p.grams && (
+              <span className="block text-sm">
+                {p.grams}
+                {t(" g", " غ")}
+              </span>
+            )}
+            {p.requires_confirmation && (
+              <span className="block text-sm">
+                {t("Nom à confirmer", "الاسم بانتظار التأكيد")}
+              </span>
+            )}
           </button>
         ))}
       </div>
