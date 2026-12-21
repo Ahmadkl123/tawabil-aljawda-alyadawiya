@@ -12,15 +12,18 @@ export default defineConfig({
     channel: process.env.CI ? "chromium" : "chrome",
     reducedMotion: "reduce",
   },
-  webServer: {
-    command: "npm run start -- --hostname 127.0.0.1 --port 3188",
-    url: "http://127.0.0.1:3188/fr",
+  // Existing out-of-stock, sale and draft scenarios use independent fixtures.
+  webServer: [3188, 3189].map((port) => ({
+    command: "npm run start -- --hostname 127.0.0.1 --port " + port,
+    url: "http://127.0.0.1:" + port + "/fr",
     env: {
       LOCAL_PREVIEW: "1",
-      REGRESSION_FIXTURES: "1",
+      REGRESSION_FIXTURES: port === 3188 ? "1" : "0",
       DATABASE_URL: "",
-      DEMO_ADMIN_PASSWORD: process.env.DEMO_ADMIN_PASSWORD,
+      SUPABASE_URL: "",
+      SUPABASE_PUBLISHABLE_KEY: "",
+      DEMO_ADMIN_PASSWORD: process.env.DEMO_ADMIN_PASSWORD!,
     },
     timeout: 90000,
-  },
+  })),
 });

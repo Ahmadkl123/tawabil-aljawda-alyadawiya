@@ -146,6 +146,14 @@ export function Cart({
           return;
         }
         const message = [
+          ...(s.demo
+            ? [
+                t(
+                  "TEST · Commande de démonstration — ne pas expédier",
+                  "تجربة فقط · طلب تجريبي — لا يتم شحنه",
+                ),
+              ]
+            : []),
           t("Commande de ", "طلب من ") + data.name,
           data.phone,
           ...lines,
@@ -265,6 +273,14 @@ export function Cart({
             </button>
           ))}
           {shipping}
+          {s.demo && b.city === "other" && (
+            <small>
+              {t(
+                "Indiquez votre ville dans l’adresse de livraison.",
+                "اكتب اسم مدينتك ضمن عنوان التوصيل.",
+              )}
+            </small>
+          )}
           {Object.entries(fields).map(([key, label]) => {
             const name = key as keyof Contact;
             return (

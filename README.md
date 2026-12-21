@@ -14,11 +14,14 @@ even when the main site has Supabase credentials. The launcher sets the database
 URL and Supabase settings to empty values for the child process. Restarting
 resets the in-memory database. Use a private browser window for a fresh cart.
 
-Open the [French](http://127.0.0.1:3001/fr/produits?q=cumin) or
-[Arabic](http://127.0.0.1:3001/ar/produits?q=cumin) cumin card.
-The sample starts with 100 packs of 100 g at 15 MAD each. Select Casablanca
-to add 25 MAD delivery. One pack totals 40 MAD on delivery. Two packs with
-`DEMO10` total 52 MAD. WhatsApp opens an external draft. Do not send test data.
+Open the [French catalog](http://127.0.0.1:3001/fr/produits) or
+[Arabic catalog](http://127.0.0.1:3001/ar/produits). All 20 offers start with
+100 units each. The floral-water duo and tubes are marked as tests.
+The duo and peeled fava beans have no corresponding photo.
+Delivery is free from 500 MAD after discounts. Select Casablanca to add
+25 MAD delivery below that threshold. One 100 g cumin pack totals 40 MAD.
+Two packs with `DEMO10` total 52 MAD. WhatsApp opens a labeled test draft.
+Do not send test data. Browser storage for the demo cart is separate.
 
 For staff testing, [sign in locally](http://127.0.0.1:3001/fr/compte)
 as `admin@example.test` with the generated password in the ignored
@@ -26,6 +29,14 @@ as `admin@example.test` with the generated password in the ignored
 Use **Produits → Modifier** for weight, price, stock and **Actif**, and
 **Livraison → Modifier** for city fees. **Commandes** and **Vue générale**
 check for new orders every three seconds while visible.
+
+The product editor saves the selling unit (g, ml or piece) and pack count
+on the bilingual product label. Each variant size is the amount per piece,
+stored in the existing integer `grams` field. A duo uses ml, pack count 2 and
+size 250. Order lines retain a snapshot of the original format. Existing labels
+without format data default to one pack measured in grams.
+When real details are confirmed, enter them separately in the production
+admin. Demo changes never update the production catalog.
 
 ### Development
 

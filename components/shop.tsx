@@ -42,8 +42,11 @@ export default function Shop(props: Props) {
     return () => clearTimeout(timer);
   }, [notice]);
   useEffect(() => {
+    useBag.persist.setOptions({
+      name: props.s.demo ? "jawda-demo-cart-1" : "jawda-cart-1",
+    });
     void useBag.persist.rehydrate();
-  }, []);
+  }, [props.s.demo]);
   return (
     <MotionConfig reducedMotion="user">
       <Context.Provider value={{ ...props, panel, open, notify, notice }}>

@@ -13,7 +13,7 @@ test("mobile cart reconciles changed stock, updates quantities and persists remo
   await page.waitForURL("**/panier");
   await expect(page.locator("main .line")).toHaveCount(1);
   await page.evaluate(() => {
-    const key = "jawda-cart-1";
+    const key = "jawda-demo-cart-1";
     const saved = JSON.parse(localStorage.getItem(key)!);
     saved.state.items["paprika-100"] = 99;
     localStorage.setItem(key, JSON.stringify(saved));

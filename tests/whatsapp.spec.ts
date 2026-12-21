@@ -81,6 +81,7 @@ for (const lang of ["ar", "fr"]) {
     const url = new URL(page.url());
     expect(url.pathname).toBe("/212697002018");
     const draft = url.searchParams.get("text")!;
+    expect(draft).toContain(ar ? "طلب تجريبي" : "Commande de démonstration");
     for (const value of [
       "Local Test",
       "0600000000",
