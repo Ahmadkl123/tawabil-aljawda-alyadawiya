@@ -6,9 +6,19 @@ for (const lang of ["fr", "ar"])
       await page.setViewportSize({ width, height: 900 });
       await page.goto("/" + lang + "/produits");
       const gallery = page.locator(".official-gallery");
-      const buttons = gallery.locator("button");
+      const buttons = gallery.locator(".photo-zoom");
       await expect(buttons).toHaveCount(18);
-      await expect(gallery.locator(".price,.add")).toHaveCount(0);
+      await expect(gallery.locator(".price")).toHaveCount(18);
+      expect((await gallery.innerText()).match(/500/g)).toHaveLength(1);
+      await expect(
+        gallery.locator(".purchase-buttons button:disabled"),
+      ).toHaveCount(36);
+      await expect(gallery.locator(".buy").first()).toHaveText(
+        lang === "fr" ? "BUY" : "اشتر الآن",
+      );
+      await expect(gallery.locator(".add").first()).toHaveText(
+        lang === "fr" ? "AJOUTER AU PANIER" : "أضف إلى السلة",
+      );
       await gallery.scrollIntoViewIfNeeded();
       await gallery.locator("img").evaluateAll((images) =>
         Promise.all(

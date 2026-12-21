@@ -6,7 +6,6 @@ import {
   Eye,
   Plus,
   Minus,
-  ShoppingBag,
   ZoomIn,
   SlidersHorizontal,
   Search,
@@ -21,7 +20,8 @@ import {
 } from "@/lib/model";
 import { useBag, useShop, change } from "./state";
 import { Art, Modal, Support } from "./ui";
-import { favorite } from "@/app/actions";
+import { favorite, availableNow } from "@/app/actions";
+import { PurchaseButtons } from "./purchase-buttons";
 import { PhotoGallery } from "./photo-gallery";
 import { useRouter } from "next/navigation";
 
@@ -49,8 +49,136 @@ function Like({ p }: { p: Product }) {
 function Price({ v }: { v: Variant }) {
   return (
     <span className="price">
-      {money(price(v))} {v.sale && <del>{money(v.price)}</del>}
+      <bdi dir="ltr">{money(price(v))}</bdi>{" "}
+      {v.sale && <del dir="ltr">{money(v.price)}</del>}
     </span>
+  );
+}
+function useBuyNow() {
+  const { url, t, open } = useShop();
+  const router = useRouter();
+  const [busy, wait] = useState(false);
+  const [error, report] = useState("");
+  async function buy(v: Variant, qty: number) {
+    if (busy) return;
+    wait(true);
+    report("");
+    try {
+      if (await availableNow(v.id, qty, price(v))) {
+        open(null);
+        router.push(
+          url(
+            "/commande?achat=" + encodeURIComponent(v.id) + "&quantite=" + qty,
+          ),
+        );
+        return;
+      }
+      report(
+        t(
+          "Prix ou stock modifié. Vérifiez le format.",
+          "تغيّر السعر أو المخزون. تحقق من الوزن.",
+        ),
+      );
+      router.refresh();
+    } catch {
+      report(
+        t("Vérification impossible. Réessayez.", "تعذر التحقق. حاول مجدداً."),
+      );
+    }
+    wait(false);
+  }
+  return { busy, error, buy };
+}
+
+function ProductCard({ p }: { p: Product }) {
+  const { l, t, url, open, notify } = useShop();
+  const [choice, choose] = useState("");
+  const v =
+    p.variants.find((x) => x.id === choice) ??
+    p.variants.find((x) => x.stock > 0) ??
+    p.variants[0];
+  const items = useBag((b) => b.items);
+  const { busy, error, buy } = useBuyNow();
+  const link = url("/produit/" + p.id + (v ? "?poids=" + v.grams : ""));
+  const available = p.active && v && v.stock > 0 && v.grams > 0 && price(v) > 0;
+  function add() {
+    const n = (useBag.getState().items[v.id] ?? 0) + 1;
+    if (n > Math.min(99, v.stock)) return;
+    change(v.id, n, v.stock);
+    notify(
+      [
+        t("Ajouté au panier", "تمت الإضافة إلى السلة"),
+        p.name[l],
+        weight(v.grams, l) + " × " + n,
+      ].join(" · "),
+    );
+  }
+  return (
+    <article className="product product-card">
+      <div className="relative">
+        <Link href={link}>
+          <Art className="photo" src={p.images[0]} alt={p.name[l]} />
+        </Link>
+        <Like p={p} />
+        <button
+          className="quick"
+          aria-label={t("Aperçu", "عرض سريع")}
+          disabled={!v}
+          onClick={() =>
+            open({
+              ...p,
+              variants: [v, ...p.variants.filter((x) => x.id !== v.id)],
+            })
+          }
+        >
+          <Eye size={18} />
+        </button>
+      </div>
+      <Link className="card-title mt-4" href={link}>
+        {p.name[l]}
+      </Link>
+      <div className="card-offer">
+        {v && (
+          <div className="card-variant">
+            {p.variants.length > 1 ? (
+              <select
+                value={v.id}
+                aria-label={t("Format de ", "حجم ") + p.name[l]}
+                onChange={(e) => choose(e.target.value)}
+              >
+                {p.variants.map((x) => (
+                  <option key={x.id} value={x.id}>
+                    {weight(x.grams, l)}
+                  </option>
+                ))}
+              </select>
+            ) : (
+              <span>{weight(v.grams, l)}</span>
+            )}
+            <span>
+              {available ? t("En stock", "متوفر") : t("Épuisé", "نفد")}
+            </span>
+          </div>
+        )}
+        {v && price(v) > 0 ? (
+          <Price v={v} />
+        ) : (
+          <span className="price">
+            {t("Prix sur demande", "السعر عند الطلب")}
+          </span>
+        )}
+        <PurchaseButtons
+          busy={busy}
+          buy={available ? () => buy(v, 1) : undefined}
+          add={
+            available && (items[v.id] ?? 0) < Math.min(v.stock, 99)
+              ? add
+              : undefined
+          }
+        />
+        {error && <small role="alert">{error}</small>}
+      </div>
+    </article>
   );
 }
 export function Grid({
@@ -60,57 +188,14 @@ export function Grid({
   products: Product[];
   title?: string;
 }) {
-  const { l, t, url, open } = useShop(),
-    items = useBag((b) => b.items);
   if (!products.length) return null;
   return (
     <section>
       {title && <h2 className="mb-7">{title}</h2>}
       <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-x-4 md:gap-x-6 gap-y-9">
-        {products.map((p) => {
-          const v = p.variants.find((x) => x.stock > 0) ?? p.variants[0],
-            link = url("/produit/" + p.id + "?poids=" + v.grams);
-          return (
-            <article key={p.id} className="product">
-              <div className="relative">
-                <Link href={link}>
-                  <Art className="photo" src={p.images[0]} alt={p.name[l]} />
-                </Link>
-                <Like p={p} />
-                <button
-                  className="quick"
-                  aria-label={t("Aperçu", "عرض سريع")}
-                  onClick={() => open(p)}
-                >
-                  <Eye size={18} />
-                </button>
-              </div>
-              <div className="mt-4 flex justify-between gap-1">
-                <div>
-                  <Link className="font-semibold" href={link}>
-                    {p.name[l]}
-                  </Link>
-                  <p className="text-xs my-1">
-                    {weight(v.grams, l)} ·{" "}
-                    {v.stock ? t("En stock", "متوفر") : t("Épuisé", "نفد")}
-                  </p>
-                  <Price v={v} />
-                </div>
-                <button
-                  className="add"
-                  aria-label={t("Ajouter au panier", "أضف إلى السلة")}
-                  disabled={(items[v.id] ?? 0) >= Math.min(v.stock, 99)}
-                  onClick={() => {
-                    change(v.id, (items[v.id] ?? 0) + 1, v.stock);
-                    open("bag");
-                  }}
-                >
-                  <ShoppingBag size={17} />
-                </button>
-              </div>
-            </article>
-          );
-        })}
+        {products.map((p) => (
+          <ProductCard p={p} key={p.id} />
+        ))}
       </div>
     </section>
   );
@@ -149,8 +234,8 @@ export function Detail({
   quick?: boolean;
   grams?: number;
 }) {
-  const { l, t, url, open, s } = useShop(),
-    router = useRouter();
+  const { l, t, url, open, s } = useShop();
+  const direct = useBuyNow();
   const [image, select] = useState(0),
     [zoom, enlarge] = useState(false),
     [qty, set] = useState(1),
@@ -166,10 +251,9 @@ export function Detail({
         seen: [p.id, ...b.seen.filter((i) => i !== p.id)].slice(0, 5),
       }));
   }, [p.id, quick]);
-  function buy(now: boolean) {
+  function add() {
     change(v.id, (items[v.id] ?? 0) + qty, v.stock);
-    open(now ? null : "bag");
-    if (now) router.push(url("/commande"));
+    open("bag");
   }
   return (
     <>
@@ -240,27 +324,24 @@ export function Detail({
             ))}
           </div>
           <div className="flex items-center gap-3">
-            <Counter
-              qty={qty}
-              max={Math.min(v.stock, 99) - (items[v.id] ?? 0)}
-              set={set}
-            />
+            <Counter qty={qty} max={Math.min(v.stock, 99)} set={set} />
             {v.stock ? t("En stock", "متوفر") : t("Épuisé", "نفد")}
           </div>
           <button
             className="btn"
             disabled={qty + (items[v.id] ?? 0) > Math.min(v.stock, 99)}
-            onClick={() => buy(false)}
+            onClick={add}
           >
             {t("Ajouter au panier", "أضف إلى السلة")}
           </button>
           <button
             className="btn clay"
-            disabled={qty + (items[v.id] ?? 0) > Math.min(v.stock, 99)}
-            onClick={() => buy(true)}
+            disabled={direct.busy || qty > Math.min(v.stock, 99)}
+            onClick={() => direct.buy(v, qty)}
           >
             {t("Acheter maintenant", "اشتر الآن")}
           </button>
+          {direct.error && <p role="alert">{direct.error}</p>}
           <Support
             message={
               t(

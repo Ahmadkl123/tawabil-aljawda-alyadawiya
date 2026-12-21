@@ -30,22 +30,42 @@ type Props = {
   category: string;
   query: string;
   grams?: number;
+  direct?: { id: string; qty: number };
   status: keyof typeof statuses | null;
 };
 export default function Shop(props: Props) {
   const [panel, open] = useState<Panel>(null);
+  const [notice, notify] = useState("");
+  useEffect(() => {
+    if (!notice) return;
+    const timer = setTimeout(() => notify(""), 2600);
+    return () => clearTimeout(timer);
+  }, [notice]);
   useEffect(() => {
     void useBag.persist.rehydrate();
   }, []);
   return (
     <MotionConfig reducedMotion="user">
-      <Context.Provider value={{ ...props, panel, open }}>
+      <Context.Provider value={{ ...props, panel, open, notify }}>
         <Page {...props} />
+        <div className="cart-toast" aria-live="polite" aria-atomic="true">
+          {notice && <span>{notice}</span>}
+        </div>
       </Context.Provider>
     </MotionConfig>
   );
 }
-function Page({ path, s, l, user, category, query, status, grams }: Props) {
+function Page({
+  path,
+  s,
+  l,
+  user,
+  category,
+  query,
+  status,
+  grams,
+  direct,
+}: Props) {
   const { t, url, open, panel } = useShop(),
     [page, id] = path,
     router = useRouter(),
@@ -215,7 +235,11 @@ function Page({ path, s, l, user, category, query, status, grams }: Props) {
             {page === "commande" && (
               <>
                 <h1>{t("Commande", "طلب")}</h1>
-                <Cart checkout />
+                <Cart
+                  checkout
+                  direct={direct}
+                  key={direct ? direct.id + ":" + direct.qty : "cart"}
+                />
               </>
             )}
             {page === "confirmation" && status && (

@@ -6,6 +6,7 @@ import { useState } from "react";
 import { ZoomIn } from "lucide-react";
 import { useShop } from "./state";
 import { Arrow, Modal, Support } from "./ui";
+import { PurchaseButtons } from "./purchase-buttons";
 import type { Store } from "@/lib/model";
 
 type Photo = Store["photos"][number];
@@ -46,39 +47,46 @@ export function PhotoGallery({
       </p>
       <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-x-4 gap-y-8">
         {photos.map((p) => (
-          <button
-            key={p.id}
-            type="button"
-            className="text-start group self-start"
-            onClick={() => select(p)}
-            aria-label={t("Agrandir · ", "تكبير · ") + label(p)}
-          >
-            <span className="relative block aspect-[4/5] rounded-xl overflow-hidden border border-black/10 bg-white mb-3">
-              <Image
-                fill
-                sizes="(max-width:767px) 46vw,(max-width:1023px) 30vw, 24vw"
-                unoptimized={p.image.startsWith("https://")}
-                className="object-contain"
-                src={p.image}
-                alt={label(p)}
-              />
-              <span className="absolute bottom-3 end-3 bg-white rounded-full p-2 shadow-sm group-hover:scale-110">
-                <ZoomIn size={17} />
+          <div className="product-card" key={p.id}>
+            <button
+              type="button"
+              className="text-start group photo-zoom"
+              onClick={() => select(p)}
+              aria-label={t("Agrandir · ", "تكبير · ") + label(p)}
+            >
+              <span className="relative block aspect-[4/5] rounded-xl overflow-hidden border border-black/10 bg-white mb-3">
+                <Image
+                  fill
+                  sizes="(max-width:767px) 46vw,(max-width:1023px) 30vw, 24vw"
+                  unoptimized={p.image.startsWith("https://")}
+                  className="object-contain"
+                  src={p.image}
+                  alt={label(p)}
+                />
+                <span className="absolute bottom-3 end-3 bg-white rounded-full p-2 shadow-sm group-hover:scale-110">
+                  <ZoomIn size={17} />
+                </span>
               </span>
-            </span>
-            <strong>{label(p)}</strong>
-            {p.grams && (
-              <span className="block text-sm">
-                {p.grams}
-                {t(" g", " غ")}
+              <strong className="card-title">{label(p)}</strong>
+            </button>
+            <div className="card-offer">
+              {p.grams && !label(p).endsWith(" " + p.grams + " g") && (
+                <span className="block text-sm">
+                  {p.grams}
+                  {t(" g", " غ")}
+                </span>
+              )}
+              {p.requires_confirmation && (
+                <span className="block text-sm">
+                  {t("Nom à confirmer", "الاسم بانتظار التأكيد")}
+                </span>
+              )}
+              <span className="price">
+                {t("Prix sur demande", "السعر عند الطلب")}
               </span>
-            )}
-            {p.requires_confirmation && (
-              <span className="block text-sm">
-                {t("Nom à confirmer", "الاسم بانتظار التأكيد")}
-              </span>
-            )}
-          </button>
+              <PurchaseButtons />
+            </div>
+          </div>
         ))}
       </div>
       {selected && (

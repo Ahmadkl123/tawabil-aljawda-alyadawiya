@@ -6,6 +6,21 @@ import { identity, previewToken, supabase } from "@/lib/auth";
 import { contact, slug } from "@/lib/model";
 import { revalidatePath } from "next/cache";
 const code = z.string().trim().toUpperCase().max(40);
+export async function availableNow(id: string, qty: number, expected: number) {
+  if (
+    !z.string().min(1).max(120).safeParse(id).success ||
+    !z.int().min(1).max(99).safeParse(qty).success ||
+    !z.int().positive().max(10000000).safeParse(expected).success
+  )
+    return false;
+  const rows = await query(
+    `select 1 from product_variants v
+    join products p on v.product=p.id
+    where v.id=$1 and p.active and v.stock >= $2 and coalesce(v.sale,v.price)=$3`,
+    [id, qty, expected],
+  );
+  return rows.length === 1;
+}
 export async function coupon(input: string) {
   const parsed = code.safeParse(input);
   if (!parsed.success) return 0;

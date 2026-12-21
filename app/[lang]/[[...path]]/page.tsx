@@ -8,7 +8,13 @@ import { site as base, indexable } from "@/lib/seo";
 export const dynamic = "force-dynamic";
 type Props = {
   params: Promise<{ lang: Lang; path?: string[] }>;
-  searchParams: Promise<{ categorie?: string; q?: string; poids?: string }>;
+  searchParams: Promise<{
+    categorie?: string;
+    q?: string;
+    poids?: string;
+    achat?: string;
+    quantite?: string;
+  }>;
 };
 const pages: Record<string, [string, string]> = {
   produits: ["Nos produits", "منتجاتنا"],
@@ -85,7 +91,7 @@ export async function generateMetadata({ params }: Props) {
 export default async function Page({ params, searchParams }: Props) {
   const { lang: l, path = [] } = await params,
     [page, id] = path,
-    { categorie, q, poids } = await searchParams;
+    { categorie, q, poids, achat, quantite } = await searchParams;
   const s = await store(false, !page),
     p = s.products.find((p) => p.id === id),
     r = s.recipes.find((r) => r.id === id);
@@ -152,6 +158,17 @@ export default async function Page({ params, searchParams }: Props) {
             : undefined
         }
         status={status}
+        direct={
+          page === "commande" && achat !== undefined
+            ? {
+                id: typeof achat === "string" ? achat : "",
+                qty:
+                  typeof quantite === "string" && /^[1-9]\d?$/.test(quantite)
+                    ? Number(quantite)
+                    : 0,
+              }
+            : undefined
+        }
       />
     </>
   );

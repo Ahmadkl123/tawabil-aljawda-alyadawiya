@@ -27,8 +27,12 @@ test("signed-in order, fulfillment, CSV and verified review moderation", async (
   await expect(page.locator("article")).toHaveCount(1);
   await page.locator("article .heart").click();
   await expect(page.locator("article")).toHaveCount(0);
-  await page.goto("/fr/produit/cumin");
-  await page.getByRole("button", { name: "Acheter maintenant" }).click();
+  await page.goto("/fr/produits?q=cannelle");
+  await page.locator("article .add").click();
+  await page.goto("/fr/produits?q=cumin");
+  await page.locator("article .buy").click();
+  await expect(page.locator("main .line")).toHaveCount(1);
+  await expect(page.locator("main .line")).toContainText("Cumin");
   await page.getByRole("button", { name: "Adresse locale" }).click();
   await expect(page.getByLabel("Ville de livraison")).toHaveValue("rabat");
   await expect(page.getByLabel("Nom complet")).toHaveValue("Test Livraison");
@@ -39,6 +43,9 @@ test("signed-in order, fulfillment, CSV and verified review moderation", async (
   await expect(
     page.getByRole("heading", { name: "Commande enregistrée" }),
   ).toBeVisible();
+  await page.goto("/fr/panier");
+  await expect(page.locator("main .line")).toHaveCount(1);
+  await expect(page.locator("main .line")).toContainText("Cannelle");
   await page.goto("/fr/admin");
   await page.getByRole("button", { name: "Commandes" }).click();
   await page.getByRole("searchbox").fill("Test Livraison");

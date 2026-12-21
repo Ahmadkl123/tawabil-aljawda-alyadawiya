@@ -252,7 +252,7 @@ html[dir="ltr"] .hero-art:not(.custom) {
   top: 1rem;
   transform: translateY(-200%);
   z-index: 100;
-  padding: .75rem;
+  padding: 0.75rem;
   background: white;
 }
 .skip-link:focus {
@@ -503,8 +503,7 @@ footer .lang {
 }
 .floating,
 .heart,
-.quick,
-.add {
+.quick {
   background: white;
   color: var(--green);
   display: grid;
@@ -537,8 +536,100 @@ footer .lang {
 .heart[aria-pressed="true"] {
   color: var(--clay);
 }
-.add {
-  background: var(--cream);
+.product-card {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  text-align: start;
+}
+.card-title {
+  display: block;
+  font-size: clamp(1rem, 1.25vw, 1.15rem);
+  font-weight: 700;
+  line-height: 1.38;
+  overflow-wrap: anywhere;
+}
+.card-offer {
+  margin-top: auto;
+  padding-top: 12px;
+  display: grid;
+  gap: 9px;
+}
+.card-variant {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  font-size: 13px;
+  min-height: 36px;
+}
+.card-variant select {
+  width: auto;
+  max-width: 100%;
+  border-radius: 8px;
+  padding: 6px;
+  font-size: 14px;
+}
+.purchase-buttons {
+  display: grid;
+  gap: 9px;
+  margin-top: 3px;
+}
+.purchase-buttons button {
+  display: flex;
+  width: 100%;
+  justify-content: center;
+  align-items: center;
+  gap: 9px;
+  padding-inline: 5px;
+  font-weight: 700;
+  background: white;
+  color: #174c2d;
+  height: 50px;
+  border: 1px solid #174c2d;
+  border-radius: 10px;
+  font-size: clamp(12px, 1.1vw, 14px);
+  line-height: 1.2;
+  transition:
+    transform 0.18s,
+    background 0.18s;
+}
+.purchase-buttons .buy {
+  height: 56px;
+  font-size: 16px;
+  background: #174c2d;
+  color: white;
+}
+[dir="rtl"] .purchase-buttons button {
+  font-size: 16px;
+}
+.purchase-buttons button:hover:not(:disabled) {
+  color: #174c2d;
+  background: #f3f6ec;
+  transform: translateY(-1px);
+}
+.purchase-buttons .buy:hover:not(:disabled) {
+  background: #10351f;
+  color: white;
+}
+.purchase-buttons button:disabled {
+  opacity: 0.62;
+}
+.cart-toast span {
+  position: fixed;
+  z-index: 15;
+  inset-inline: 0;
+  bottom: 85px;
+  margin-inline: auto;
+  width: fit-content;
+  max-width: 90vw;
+  background: #174c2d;
+  color: white;
+  border-radius: 12px;
+  padding: 14px 22px;
+  box-shadow: 0 6px 24px #0002;
+  pointer-events: none;
 }
 .price {
   color: var(--green);
@@ -745,8 +836,7 @@ body:has(dialog[open]) {
     font-size: 14px;
   }
   .product .heart,
-  .quick,
-  .add {
+  .quick {
     width: 31px;
     height: 31px;
   }

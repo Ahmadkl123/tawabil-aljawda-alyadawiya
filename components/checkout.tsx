@@ -21,13 +21,21 @@ import { Counter } from "./products";
 export function Cart({
   checkout = false,
   drawer = false,
+  direct,
 }: {
   checkout?: boolean;
   drawer?: boolean;
+  direct?: { id: string; qty: number };
 }) {
   const { s, l, t, url, open, user } = useShop(),
-    b = useBag(),
+    saved = useBag(),
     router = useRouter();
+  // A direct purchase never replaces or clears the persisted basket or its coupon.
+  const [offer, setOffer] = useState({ code: "", percent: 0 });
+  const b = direct
+    ? { ...saved, ...offer, items: { [direct.id]: direct.qty } }
+    : saved;
+  const apply = direct ? setOffer : (v: typeof offer) => useBag.setState(v);
   const { rows, subtotal, discount, total, fee, invalid } = basket(s, b);
   const [code, edit] = useState(b.code),
     [error, report] = useState(""),
@@ -99,7 +107,7 @@ export function Cart({
         total,
       });
       if (ref) {
-        useBag.setState({ items: {}, code: "", percent: 0 });
+        if (!direct) useBag.setState({ items: {}, code: "", percent: 0 });
         router.replace(url("/confirmation/" + ref));
         return;
       }
@@ -113,6 +121,22 @@ export function Cart({
       ),
     );
     router.refresh();
+  }
+  if (
+    direct &&
+    (invalid || !rows.length || !rows[0].p.active || price(rows[0].v) <= 0)
+  ) {
+    return (
+      <div className="stack">
+        <p role="alert">
+          {t(
+            "Format ou quantité indisponible.",
+            "الوزن أو الكمية غير متوفرين.",
+          )}
+        </p>
+        <Link href={url("/produits")}>{t("Nos produits", "منتجاتنا")}</Link>
+      </div>
+    );
   }
   if (!rows.length && !invalid)
     return (
@@ -287,7 +311,7 @@ export function Cart({
             e.preventDefault();
             const percent = await coupon(code);
             bad(!percent);
-            useBag.setState({ code: percent ? code : "", percent });
+            apply({ code: percent ? code : "", percent });
           }}
         >
           <input
@@ -307,7 +331,7 @@ export function Cart({
           <div className="between">
             <button
               onClick={() => {
-                useBag.setState({ code: "", percent: 0 });
+                apply({ code: "", percent: 0 });
                 edit("");
               }}
             >

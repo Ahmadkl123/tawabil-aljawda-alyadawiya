@@ -18,9 +18,7 @@ for (const lang of ["ar", "fr"]) {
       .getAttribute("href");
     const product = new URL(inquiry!).searchParams.get("text")!;
     expect(product).toContain(ar ? "فلفل" : "Paprika");
-    await page
-      .getByRole("button", { name: ar ? "اشتر الآن" : "Acheter maintenant" })
-      .click();
+    await page.locator("main .btn.clay").click();
     await page
       .getByLabel(ar ? "مدينة التوصيل" : "Ville de livraison")
       .selectOption("rabat");

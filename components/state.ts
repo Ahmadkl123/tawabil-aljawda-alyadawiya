@@ -59,6 +59,7 @@ export const Context = createContext<{
   user: Account | null;
   panel: Panel;
   open: (p: Panel) => void;
+  notify: (message: string) => void;
 } | null>(null);
 export function useShop() {
   const ctx = useContext(Context)!;

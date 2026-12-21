@@ -30,9 +30,9 @@ for (const lang of ["fr", "ar"]) {
       await expect(page.locator("main ol li").nth(1)).toBeVisible();
       await expect(page.locator("main article")).toHaveCount(2);
       await page.locator("main article .add").first().click();
-      const drawer = page.getByRole("dialog");
-      await expect(drawer.locator(".line")).toHaveCount(1);
-      await drawer.getByLabel(ar ? "إغلاق" : "Fermer").click();
+      await expect(page.locator("header .count")).toHaveText("1");
+      await expect(page.locator(".cart-toast span")).toBeVisible();
+      await expect(page.getByRole("dialog")).toHaveCount(0);
       await page.goto("/" + lang + "/no-such-page");
       await expect(
         page.getByRole("link", {
