@@ -22,6 +22,7 @@ import {
 import { useBag, useShop, change } from "./state";
 import { Art, Modal, Support } from "./ui";
 import { favorite } from "@/app/actions";
+import { PhotoGallery } from "./photo-gallery";
 import { useRouter } from "next/navigation";
 
 function Like({ p }: { p: Product }) {
@@ -427,6 +428,13 @@ export function Catalog({
     </div>
   );
   const title = t("Filtres", "تصفية");
+  if (!s.products.length && s.photos.length)
+    return (
+      <>
+        <h1>{t("Nos produits", "منتجاتنا")}</h1>
+        <PhotoGallery />
+      </>
+    );
   return (
     <>
       <h1>{t("Nos produits", "منتجاتنا")}</h1>
@@ -493,6 +501,14 @@ export function Catalog({
           )}
         </div>
       </div>
+      {!cat &&
+        !search &&
+        !weightFilter &&
+        !min &&
+        !max &&
+        !stock &&
+        !promo &&
+        page === 0 && <PhotoGallery />}
       {drawer && (
         <Modal title={title} close={() => toggle(false)}>
           {filters}

@@ -12,6 +12,8 @@ const image = z
   .string()
   .max(2000)
   .refine((value) => {
+    if (/^\/images\/official\/(0[2-9]|1[0-79]|20)\.webp$/.test(value))
+      return true;
     if (demo && /^(spices|blends|collections):[0-5]$/.test(value)) return true;
     try {
       const u = new URL(value);

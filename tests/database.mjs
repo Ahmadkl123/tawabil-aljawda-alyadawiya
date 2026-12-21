@@ -16,6 +16,39 @@ test("Checkout and access boundaries", async (t) => {
     await db.exec(await readFile(file, "utf8"));
   const one = async (sql, args) => (await db.query(sql, args)).rows[0];
   await db.exec("set role jawda_backend");
+  const drafts = (await db.query("select * from product_drafts order by id"))
+    .rows;
+  assert.equal(drafts.length, 18);
+  assert.deepEqual(
+    drafts.flatMap((d) => d.sources),
+    Array.from({ length: 19 }, (_, i) => i + 2),
+  );
+  assert.deepEqual(
+    drafts.filter((d) => d.name).map((d) => d.id),
+    ["photo-08", "photo-09", "photo-10", "photo-13"],
+  );
+  assert.deepEqual(
+    drafts.filter((d) => d.grams).map((d) => d.grams),
+    [500],
+  );
+  for (const draft of drafts) {
+    assert.equal(
+      draft.image,
+      "/images/official/" + draft.id.slice(-2) + ".webp",
+    );
+    assert.equal(
+      (await readFile("public" + draft.image)).toString("ascii", 8, 12),
+      "WEBP",
+    );
+    assert.equal(
+      await one("select * from product_variants where product=$1", [draft.id]),
+      undefined,
+    );
+  }
+  await assert.rejects(
+    one("update product_drafts set grams=1"),
+    /permission denied/,
+  );
   await assert.rejects(
     one("update profiles set is_admin=true"),
     /permission denied/,
@@ -144,6 +177,10 @@ test("Checkout and access boundaries", async (t) => {
   );
   for (const role of ["anon", "authenticated"]) {
     await db.exec("set role " + role);
+    await assert.rejects(
+      one("select * from product_drafts"),
+      /permission denied/,
+    );
     await assert.rejects(one("select * from orders"), /permission denied/);
     await assert.rejects(
       one("select email from newsletter"),

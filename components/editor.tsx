@@ -47,7 +47,9 @@ function Media({
       <div className="flex flex-wrap gap-2">
         {urls
           .split("\n")
-          .filter((v) => /^(https:\/\/.+|\w+:\d)$/.test(v))
+          .filter((v) =>
+            /^(https:\/\/.+|\w+:\d|\/images\/official\/\d{2}\.webp)$/.test(v),
+          )
           .map((src, i) => (
             <div key={i} className="w-16">
               <Art src={src} className="photo" />
@@ -115,7 +117,14 @@ export function Editor({
     [busy, wait] = useState(false);
   const [rows, set] = useState(
     e.variants?.map((v, i) => ({ ...v, key: i })) ?? [
-      { id: "", grams: 0, price: 0, sale: null, stock: 0, key: 0 },
+      {
+        id: "",
+        grams: e.draft?.grams ?? 0,
+        price: 0,
+        sale: null,
+        stock: 0,
+        key: 0,
+      },
     ],
   );
   const pair = (
@@ -243,8 +252,8 @@ export function Editor({
             pattern={
               section === "coupons" ? "[a-zA-Z0-9_\\-]+" : "[a-z0-9\\-]+"
             }
-            readOnly={!!e.id}
-            defaultValue={e.id}
+            readOnly={!!e.id || !!e.draft}
+            defaultValue={e.id ?? e.draft?.id}
           />
         </label>
       )}
@@ -253,7 +262,12 @@ export function Editor({
       {["products", "banners"].includes(section) && (
         <label>
           {t("Collection", "المجموعة")}
-          <select name="category" required defaultValue={e.category}>
+          <select name="category" required defaultValue={e.category ?? ""}>
+            {e.draft && (
+              <option value="">
+                {t("Choisir une collection", "اختر مجموعة")}
+              </option>
+            )}
             {s.categories.map((c) => (
               <option key={c.id} value={c.id}>
                 {c.name[l]}
@@ -329,7 +343,7 @@ export function Editor({
                   required
                   min={0}
                   name={"stock" + v.key}
-                  defaultValue={v.stock}
+                  defaultValue={v.id ? v.stock : ""}
                 />
               </label>
               <button

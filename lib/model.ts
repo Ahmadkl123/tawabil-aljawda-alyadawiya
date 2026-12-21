@@ -75,6 +75,13 @@ export type Settings = {
   hero?: string;
 };
 export type Store = {
+  photos: {
+    id: string;
+    name: Text | null;
+    image: string;
+    grams: number | null;
+    sources: number[];
+  }[];
   categories: Category[];
   products: Product[];
   recipes: Recipe[];

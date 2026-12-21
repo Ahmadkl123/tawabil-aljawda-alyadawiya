@@ -77,6 +77,7 @@ export const store = cache(
   async (admin = false, home = false): Promise<Store> => {
     const [
       products,
+      photos,
       categories,
       recipes,
       zones,
@@ -92,6 +93,13 @@ export const store = cache(
  (select coalesce(sum(quantity),0)::int from order_items i join orders o on o.id=i.order_id where i.product=p.id and o.status='delivered') sold
  from products p where p.active or $1 order by p.created_at desc`,
         [admin],
+      ),
+      // Only approved package photos. Hide them when their product is created,
+      // including inactive products that staff have deliberately withheld.
+      query<Store["photos"][number]>(
+        `select id, name, grams, sources, coalesce(storage_url, image) as image
+         from product_drafts d where not exists (select from products p where p.id=d.id)
+         order by id`,
       ),
       query<Store["categories"][number]>(
         "select * from categories order by position,id",
@@ -118,6 +126,7 @@ export const store = cache(
     return {
       demo,
       products,
+      photos,
       categories,
       recipes,
       zones,

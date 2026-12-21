@@ -448,6 +448,48 @@ export default function Dashboard({ data, l }: Props) {
                 {t("Ajouter", "إضافة")}
               </button>
             </div>
+            {tab === "products" && !!s.photos.length && (
+              <details className="panel drafts">
+                <summary>
+                  {t("Brouillons photo", "مسودات الصور")} ({s.photos.length})
+                </summary>
+                <p className="my-4">
+                  {t(
+                    "Confirmez le nom et la collection, puis renseignez le poids, le prix et le stock. Seules les fiches activées sont en vente.",
+                    "أكد الاسم والمجموعة ثم أدخل الوزن والثمن والمخزون. لا تعرض للبيع إلا المنتجات المفعّلة.",
+                  )}
+                </p>
+                {!s.categories.length && (
+                  <p>
+                    {t("Créez d’abord une collection.", "أنشئ مجموعة أولاً.")}
+                  </p>
+                )}
+                <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
+                  {s.photos.map((photo) => (
+                    <div className="stack min-w-0" key={photo.id}>
+                      <Art className="photo" src={photo.image} alt={photo.id} />
+                      <div>
+                        <bdi dir="ltr">#{photo.sources.join(" / ")}</bdi>{" "}
+                        {photo.name?.[l] ??
+                          t("À identifier", "بانتظار تحديد الاسم")}
+                      </div>
+                      <button
+                        className="pill"
+                        onClick={() =>
+                          edit({
+                            draft: photo,
+                            images: [photo.image],
+                            name: photo.name ?? undefined,
+                          })
+                        }
+                      >
+                        {t("Compléter", "إكمال")}
+                      </button>
+                    </div>
+                  ))}
+                </div>
+              </details>
+            )}
             {tab === "products" && (
               <details className="panel">
                 <summary>

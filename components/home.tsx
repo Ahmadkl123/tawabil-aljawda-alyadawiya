@@ -4,6 +4,7 @@ import { motion } from "framer-motion";
 import { useShop, useBag } from "./state";
 import { Star, Arrow, Art, Support, Brand } from "./ui";
 import { Grid } from "./products";
+import { PhotoGallery } from "./photo-gallery";
 import { type Recipe } from "@/lib/model";
 export function Home({ notice }: { notice: React.ReactNode }) {
   const { s, l, t, url } = useShop();
@@ -85,6 +86,7 @@ export function Home({ notice }: { notice: React.ReactNode }) {
           </section>
         )}
         {notice}
+        {!s.products.length && <PhotoGallery preview />}
         <Grid products={featured} title={t("Notre sélection", "اختياراتنا")} />
         <Grid products={best} title={t("Meilleures ventes", "الأكثر مبيعًا")} />
         {s.banners.map((b) => (

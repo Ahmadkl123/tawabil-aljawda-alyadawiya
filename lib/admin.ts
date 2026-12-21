@@ -41,6 +41,7 @@ export type Editable = Exclude<
   "overview" | "orders" | "customers" | "reviews" | "messages" | "newsletter"
 >;
 export type Entry = {
+  draft?: Store["photos"][number];
   id?: string;
   name?: Text;
   image?: string;
