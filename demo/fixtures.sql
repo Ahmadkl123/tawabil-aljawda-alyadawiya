@@ -43,9 +43,20 @@ begin
     values(r.id||'-'||r.amount,r.id,r.amount,r.mad*100,100);
   end loop;
 end $$;
-insert into delivery_zones values ('rabat','{"fr":"Rabat","ar":"الرباط"}',2000),('casablanca','{"fr":"Casablanca","ar":"الدار البيضاء"}',2500);
+insert into delivery_zones values
+  ('casablanca', '{"fr":"Casablanca","ar":"الدار البيضاء"}', 2500),
+  ('rabat', '{"fr":"Rabat","ar":"الرباط"}', 3000),
+  ('sale', '{"fr":"Salé","ar":"سلا"}', 3000),
+  ('fes', '{"fr":"Fès","ar":"فاس"}', 3500),
+  ('taza', '{"fr":"Taza","ar":"تازة"}', 3500),
+  ('meknes', '{"fr":"Meknès","ar":"مكناس"}', 3500),
+  ('tanger', '{"fr":"Tanger","ar":"طنجة"}', 4000),
+  ('marrakech', '{"fr":"Marrakech","ar":"مراكش"}', 4000),
+  ('agadir', '{"fr":"Agadir","ar":"أكادير"}', 4500),
+  ('oujda', '{"fr":"Oujda","ar":"وجدة"}', 4500),
+  ('other', '{"fr":"Autres villes du Maroc","ar":"مدن مغربية أخرى"}', 4000);
 insert into coupons values('DEMO10',10,true);
-update settings set free_at=30000;
+update settings set free_at=50000;
 insert into recipes values ('couscous-legumes','{"fr":"Couscous aux sept légumes","ar":"كسكس بسبع خضر"}','collections:3',60,
 '{"fr":"300 g de couscous\n200 g de pois chiches cuits\nCarotte, courgette, navet, chou, potiron, tomate et oignon\nHuile d’olive, sel et ras el-hanout","ar":"٣٠٠ غ كسكس\n٢٠٠ غ حمص مطبوخ\nجزر وكوسة ولفت وملفوف وقرع وطماطم وبصل\nزيت الزيتون والملح ورأس الحانوت"}',
 '{"fr":"Faire revenir l’oignon et la tomate dans l’huile avec les épices.\nAjouter les légumes fermes coupés et couvrir d’eau. Laisser mijoter 25 minutes.\nAjouter la courgette, le potiron et les pois chiches. Prolonger la cuisson jusqu’à tendreté.\nPréparer le couscous selon son emballage, égrener et servir avec les légumes et le bouillon.","ar":"نقلب البصل والطماطم في الزيت مع التوابل.\nنضيف الخضر الصلبة المقطعة والماء ونطهو لمدة ٢٥ دقيقة.\nنضيف الكوسة والقرع والحمص ونواصل الطهي حتى تنضج الخضر.\nنحضر الكسكس حسب التعليمات ونفصل الحبات ثم نقدمه مع الخضر والمرق."}','["photo-20","photo-13"]');

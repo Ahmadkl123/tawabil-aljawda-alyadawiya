@@ -54,6 +54,59 @@ test("demo maps each original record once and preserves all available images", a
   });
 });
 
+test("all demo shipping rates, threshold after discount, and cancellation", async (t) => {
+  const db = await database(t, "demo/fixtures.sql");
+  const rates = {
+    casablanca: 2500,
+    rabat: 3000,
+    sale: 3000,
+    fes: 3500,
+    taza: 3500,
+    meknes: 3500,
+    tanger: 4000,
+    marrakech: 4000,
+    agadir: 4500,
+    oujda: 4500,
+    other: 4000,
+  };
+  assert.equal(
+    (await db.query("select * from delivery_zones")).rows.length,
+    11,
+  );
+  async function buy(city, qty, total, code = "") {
+    const {
+      rows: [{ ref }],
+    } = await db.query("select checkout($1,null,$2,$3,$4,$5) ref", [
+      crypto.randomUUID(),
+      JSON.stringify({ city, phone: "preview", name: "Preview" }),
+      JSON.stringify([{ id: "photo-03-100", qty }]),
+      code,
+      total,
+    ]);
+    const {
+      rows: [order],
+    } = await db.query("select fee,total,payment from orders where id=$1", [
+      ref,
+    ]);
+    assert.equal(order.total, total);
+    assert.equal(order.payment, "cod");
+    await db.query("select update_status($1,'cancelled')", [ref]);
+    return order.fee;
+  }
+  for (const [city, fee] of Object.entries(rates))
+    assert.equal(await buy(city, 1, 2500 + fee), fee);
+  assert.equal(await buy("taza", 20, 50000), 0);
+  assert.equal(await buy("taza", 20, 48500, "DEMO10"), 3500);
+  assert.equal(
+    (
+      await db.query(
+        "select stock from product_variants where id='photo-03-100'",
+      )
+    ).rows[0].stock,
+    100,
+  );
+});
+
 test("Checkout and access boundaries", async (t) => {
   const db = await database(t, "tests/regression.sql");
   const one = async (sql, args) => (await db.query(sql, args)).rows[0];
