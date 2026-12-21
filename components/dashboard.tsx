@@ -32,6 +32,7 @@ import {
 } from "@/lib/model";
 import { setStatus, erase, save, notes, moderate } from "@/app/admin-actions";
 import { Editor } from "./editor";
+import { OfficialUpload } from "./official-upload";
 import { ContactInbox } from "./contact-inbox";
 import { Modal, Art } from "./ui";
 import "./dashboard.css";
@@ -448,6 +449,9 @@ export default function Dashboard({ data, l }: Props) {
                 {t("Ajouter", "إضافة")}
               </button>
             </div>
+            {tab === "products" && !s.demo && data.officialIds.length > 0 && (
+              <OfficialUpload ids={data.officialIds} l={l} />
+            )}
             {tab === "products" && !!s.photos.length && (
               <details className="panel drafts">
                 <summary>

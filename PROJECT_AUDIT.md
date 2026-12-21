@@ -1,5 +1,11 @@
 # Tawabil Aljawda Alyadawiya · Technical and functional audit
 
+**After the baseline audit** the owner supplied the logo, contact details and
+19 product photographs, including one duplicate. The new catalog maps the
+18 distinct images to Supabase drafts. Storage verification requires a
+signed-in staff member. See [photo import](README.md#official-photos-and-business-settings).
+The original score and findings below describe the earlier snapshot.
+
 ## Decision and scope
 
 **Hold public launch.** Baseline at `e1815ad`, fetched and checked against both GitHub heads on 20 December 2026. Compared the original 19-section development brief, later bilingual Contact requirements and Git workflow against code, SQL, hosted state and observed browser behavior. The approved contact numbers and Instagram handle supersede earlier unknowns.

@@ -4,6 +4,7 @@ import { revalidatePath } from "next/cache";
 import { staff, supabase } from "@/lib/auth";
 import { query, demo } from "@/lib/db";
 import { businessFields } from "@/lib/business";
+import { transferPhoto } from "@/lib/official-upload.mjs";
 import { slug, statuses } from "@/lib/model";
 import type { Editable } from "@/lib/admin";
 const plain = z.string().trim().min(1).max(4000);
@@ -257,6 +258,24 @@ export async function notes(id: string, value: string) {
   ]);
   return refresh();
 }
+export async function uploadOfficial(id: string) {
+  await staff();
+  if (demo || !slug.safeParse(id).success) return false;
+  try {
+    const [draft] = await query<{
+      id: string;
+      image: string;
+      storage_url: string | null;
+    }>("select id,image,storage_url from product_drafts where id=$1", [id]);
+    if (!draft) return false;
+    const client = await supabase();
+    await transferPhoto(draft, client.storage.from("shop"), query);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
 export async function upload(data: FormData) {
   await staff();
   const file = data.get("image");

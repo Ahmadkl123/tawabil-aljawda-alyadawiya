@@ -2,6 +2,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFile, readdir } from "node:fs/promises";
 import { PGlite } from "@electric-sql/pglite";
+import { transferPhoto } from "../lib/official-upload.mjs";
 test("Checkout and access boundaries", async (t) => {
   const db = new PGlite();
   t.after(() => db.close());
@@ -48,6 +49,65 @@ test("Checkout and access boundaries", async (t) => {
   await assert.rejects(
     one("update product_drafts set grams=1"),
     /permission denied/,
+  );
+  // Exercise every source against isolated Storage and the real migration.
+  const objects = new Map();
+  const bucket = {
+    getPublicUrl: (key) => ({
+      data: {
+        publicUrl: "https://example.test/storage/v1/object/public/shop/" + key,
+      },
+    }),
+    upload: async (key, bytes, options) => {
+      assert.equal(options.upsert, false);
+      if (objects.has(key)) return { error: { statusCode: "409" } };
+      objects.set(key, bytes);
+      return { error: null };
+    },
+  };
+  const download = async (url) =>
+    new Response(objects.get(url.split("/shop/")[1]));
+  const run = async (sql, args) => (await db.query(sql, args)).rows;
+  await assert.rejects(
+    transferPhoto(
+      { ...drafts[0], image: "/.env.local" },
+      bucket,
+      run,
+      download,
+    ),
+    /Invalid asset/,
+  );
+  await assert.rejects(
+    transferPhoto(
+      drafts[0],
+      { ...bucket, upload: async () => ({ error: { statusCode: "403" } }) },
+      run,
+      download,
+    ),
+    /Upload failed/,
+  );
+  await assert.rejects(
+    transferPhoto(
+      drafts[0],
+      bucket,
+      run,
+      async () => new Response("wrong file"),
+    ),
+    /Verification failed/,
+  );
+  assert.equal(
+    (await one("select count(storage_url)::int n from product_drafts")).n,
+    0,
+  );
+  for (const d of drafts) await transferPhoto(d, bucket, run, download);
+  assert.equal(objects.size, 18);
+  const linked = await run("select * from product_drafts order by id", []);
+  assert.equal(linked.filter((d) => d.storage_url.includes(d.id)).length, 18);
+  await transferPhoto(
+    linked[0],
+    { ...bucket, upload: async () => assert.fail("Unexpected re-upload") },
+    run,
+    download,
   );
   await assert.rejects(
     one("update profiles set is_admin=true"),

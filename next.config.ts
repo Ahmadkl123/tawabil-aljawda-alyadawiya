@@ -2,7 +2,9 @@ import type { NextConfig } from "next";
 const config: NextConfig = {
   devIndicators: false,
   poweredByHeader: false,
-  outputFileTracingIncludes: { "/*": ["./supabase/prod-ca-2021.crt"] },
+  outputFileTracingIncludes: {
+    "/*": ["./supabase/prod-ca-2021.crt", "./public/images/official/*.webp"],
+  },
   serverExternalPackages: ["@electric-sql/pglite", "postgres"],
   experimental: { serverActions: { bodySizeLimit: "9mb" } },
   async headers() {

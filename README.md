@@ -31,7 +31,7 @@ Registration and media uploads require Supabase.
 Use a dedicated project. Inspect existing tables before running migrations.
 Apply only pending files in [supabase/migrations](supabase/migrations) once in
 filename order using a linked Supabase CLI. The cooperative project already
-has the store, contact and reserved-variant migrations. The backend migration creates a restricted role named
+has the store, contact, reserved-variant and official photo draft migrations. The backend migration creates a restricted role named
 `jawda_backend`. For a new installation, provision a unique password and enable
 LOGIN for this role separately. Keep the password out of SQL files, shell
 history, logs and source control. The connection uses the [Supabase root CA](https://supabase-downloads.s3-ap-southeast-1.amazonaws.com/prod/ssl/prod-ca-2021.crt)
@@ -68,6 +68,31 @@ See the [content and launch checklist](docs/launch.md) and
 [import template](docs/import-example.json) before accepting real orders.
 Configure cities and fees before testing checkout. Amounts in PostgreSQL and
 imports are MAD centimes. Order references expose only the current status.
+
+## Official photos and business settings
+
+Image 1 is the logo. Product files 2–20 include an exact duplicate at
+17 and 18. One row retains both source numbers. The 18 WebPs preserve the
+packaging. Files 11 and 12 exclude the surrounding phone editor controls.
+The catalog displays the approved photos separately from offers. Drafts
+have no stock, price, checkout or product detail route.
+
+1. Sign in to the database-backed storefront at `/fr/compte` with the
+   verified administrator account above. Open **Administration → Produits**.
+2. Choose **Importer et vérifier les photos officielles**. The server checks
+   the staff session for each file and uses the existing Storage policy.
+   It writes without overwriting, compares the downloaded bytes with the
+   bundled WebP and verifies the database link. Retry interrupted batches
+   with the same button. Already linked photos are checked again.
+3. Confirm **18 / 18** before launch. Local photos remain available until
+   each transfer succeeds. Only the approved photos belong in this public bucket.
+4. Create approved collections, then use **Brouillons photo → Compléter**.
+   Only printed names on 8, 9, 10 and 13 and the printed 500 g on 13 are
+   prefilled. Confirm the names, descriptions, formats, prices and inventory.
+   A saved product replaces its photo entry. Activate it only when ready.
+5. Edit the brand names, WhatsApp, telephone, social profiles and optional
+   email under **Paramètres**. The built-in official logo is used when
+   the custom logo field is empty.
 
 ## Contact and inbox
 

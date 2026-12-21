@@ -1,5 +1,6 @@
 import { type Text, type Store, type Order, type Product } from "./model";
 export type AdminData = {
+  officialIds: string[];
   s: Store;
   orders: Order[];
   reviews: {
