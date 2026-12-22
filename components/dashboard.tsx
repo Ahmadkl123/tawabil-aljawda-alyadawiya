@@ -97,6 +97,7 @@ function Orders({
         t("Téléphone", "الهاتف"),
         t("Ville", "المدينة"),
         t("Adresse", "العنوان"),
+        t("Code postal", "الرمز البريدي"),
         t("Produits", "المنتجات"),
         "DH",
         t("État", "الحالة"),
@@ -108,6 +109,7 @@ function Orders({
         o.shipping.phone,
         o.shipping.city,
         o.shipping.address,
+        o.shipping.postalCode ?? "",
         o.items
           .map(
             (i) =>
@@ -181,7 +183,7 @@ function Orders({
           <p className="break-all">{o.id}</p>
           <p>
             {o.shipping.phone} · {o.shipping.email} · {o.shipping.address},{" "}
-            {o.shipping.city}
+            {o.shipping.postalCode} {o.shipping.city}
           </p>
           <p>{o.shipping.notes}</p>
           {o.items.map((i) => (

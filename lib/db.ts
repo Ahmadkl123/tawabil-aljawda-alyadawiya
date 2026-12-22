@@ -163,7 +163,9 @@ export async function account(
   const [addresses, history, likes] = await Promise.all([
     needsContact
       ? query<Account["addresses"][number]>(
-          "select id,city,address from addresses where owner=$1",
+          `select id,city,address,postal_code as "postalCode",instructions as notes,
+            is_default as "isDefault" from addresses where owner=$1
+            order by is_default desc,id`,
           [profile.id],
         )
       : [],
@@ -177,7 +179,7 @@ export async function account(
       ? {
           name: profile.name,
           phone: profile.phone,
-          email: page === "commande" ? profile.email : undefined,
+          email: profile.email,
           is_admin: page === "compte" ? profile.is_admin : undefined,
         }
       : {},

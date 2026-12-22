@@ -38,6 +38,7 @@ export function formatKey(size: number, label: ProductLabel) {
     : [size, label.unit ?? "g", label.pack ?? 1].join("-");
 }
 export const slug = z.string().regex(/^[a-z0-9-]{1,80}$/);
+export const postalCode = z.string().trim().regex(/^(?:[0-9]{5})?$/);
 export const contact = z.object({
   name: z.string().trim().min(2).max(100),
   phone: z
@@ -46,6 +47,7 @@ export const contact = z.object({
     .regex(/^(?:0|\+?212)[567]\d{8}$/),
   city: slug,
   address: z.string().trim().min(5).max(400),
+  postalCode: postalCode.optional(),
   email: z.union([z.literal(""), z.email().max(250)]),
   notes: z.string().max(500),
 });
@@ -156,9 +158,17 @@ export type Profile = {
   is_admin: boolean;
   email: string;
 };
+export type SavedAddress = {
+  id: string;
+  city: string;
+  address: string;
+  postalCode: string;
+  notes: string;
+  isDefault: boolean;
+};
 export type Account = {
   profile: Partial<Omit<Profile, "id">>;
-  addresses: { city: string; address: string; id: string }[];
+  addresses: SavedAddress[];
   orders: Order[];
   favorites: string[];
 };

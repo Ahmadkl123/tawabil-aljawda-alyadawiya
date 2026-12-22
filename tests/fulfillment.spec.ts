@@ -11,8 +11,9 @@ test("signed-in order, fulfillment, CSV and verified review moderation", async (
   await expect(page.getByText("Administration", { exact: true })).toBeVisible();
   await page.getByLabel("Nom complet").fill("Test Livraison");
   await page.getByLabel("Téléphone").fill("0600000000");
-  await page.getByLabel("Ville").selectOption("rabat");
-  await page.getByLabel("Nouvelle adresse").fill("Adresse locale");
+  await page.getByRole("combobox", { name: "Ville" }).fill("rab");
+  await page.getByRole("option", { name: "Rabat" }).click();
+  await page.getByLabel("Adresse complète de livraison").fill("Adresse locale");
   await page.getByRole("button", { name: "Enregistrer", exact: true }).click();
   await expect(page.getByText("Enregistré", { exact: true })).toBeVisible();
   await page.goto("/fr/produit/cumin");
@@ -33,7 +34,9 @@ test("signed-in order, fulfillment, CSV and verified review moderation", async (
   await page.locator("article .buy").click();
   await expect(page.locator("main .line")).toHaveCount(1);
   await expect(page.locator("main .line")).toContainText("Cumin");
-  await page.getByRole("button", { name: "Adresse locale" }).click();
+  await expect(
+    page.getByRole("button", { name: /Adresse locale/ }),
+  ).toBeVisible();
   await expect(page.getByLabel("Ville de livraison")).toHaveValue("rabat");
   await expect(page.getByLabel("Nom complet")).toHaveValue("Test Livraison");
   await expect(page.getByLabel("Adresse de livraison")).toHaveValue(
@@ -87,8 +90,11 @@ test("signed-in order, fulfillment, CSV and verified review moderation", async (
     page.locator(".panel").filter({ hasText: "Meilleures ventes" }),
   ).toContainText("Cumin moulu");
   await page.goto("/fr/compte");
+  await page.getByRole("button", { name: "Mes adresses" }).click();
+  page.once("dialog", (dialog) => dialog.accept());
   await page.getByRole("button", { name: "Supprimer" }).click();
   await expect(page.getByRole("button", { name: "Supprimer" })).toHaveCount(0);
+  await page.getByRole("button", { name: "Mes commandes" }).click();
   await page.locator("summary").first().click();
   await page.getByLabel("Pseudonyme public").fill("Test");
   await page.getByLabel("Votre avis").fill("Texte temporaire de test");

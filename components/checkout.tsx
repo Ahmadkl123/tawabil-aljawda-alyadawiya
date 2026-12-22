@@ -64,9 +64,21 @@ export function Cart({
     !!s.settings.whatsapp && checkout && channel === "whatsapp";
   // A direct purchase never replaces or clears the persisted basket or its coupon.
   const [offer, setOffer] = useState({ code: "" });
-  const b = direct
-    ? { ...saved, ...offer, items: { [direct.id]: direct.qty } }
-    : saved;
+  const addresses =
+    user?.addresses.filter((a) => s.zones.some((z) => z.id === a.city)) ?? [];
+  const preferred = checkout ? addresses.find((a) => a.isDefault) : undefined;
+  const [chosenCity, chooseCity] = useState<string>();
+  // Never persist an account address in the guest basket. Respect a city
+  // explicitly selected in the cart, even when hydration finishes later.
+  const basketCity = s.zones.some((z) => z.id === saved.city) ? saved.city : "";
+  const initialCity =
+    direct && preferred ? preferred.city : basketCity || preferred?.city || "";
+  const b = {
+    ...saved,
+    ...(direct ? { ...offer, items: { [direct.id]: direct.qty } } : {}),
+    city: chosenCity ?? initialCity,
+  };
+  const initialAddress = addresses.find((a) => a.city === initialCity);
   const apply = direct ? setOffer : (v: typeof offer) => useBag.setState(v);
   const { rows, subtotal: estimate, invalid } = basket(s, b);
   const request = {
@@ -94,21 +106,43 @@ export function Cart({
       phone: user?.profile.phone,
       email: user?.profile.email,
       city: b.city,
-      notes: "",
+      address: initialAddress?.address ?? "",
+      postalCode: initialAddress?.postalCode ?? "",
+      notes: initialAddress?.notes ?? "",
     },
   });
   // The persisted cart is restored after React Hook Form reads defaultValues.
   useEffect(() => {
     setValue("city", b.city);
   }, [b.city, setValue]);
+  useEffect(() => {
+    if (chosenCity !== undefined || !hydrated || !checkout) return;
+    setValue("address", initialAddress?.address ?? "");
+    setValue("postalCode", initialAddress?.postalCode ?? "");
+    setValue("notes", initialAddress?.notes ?? "");
+  }, [chosenCity, hydrated, checkout, initialAddress, setValue]);
   const city = (id: string) => {
-    useBag.setState({ city: id });
+    if (checkout) chooseCity(id);
+    if (!checkout || !user) useBag.setState({ city: id });
     setValue("city", id);
   };
+  function changeDeliveryCity(id: string) {
+    // Never pair an autofilled street and postcode with a different city.
+    if (checkout && addresses.length) {
+      const match = addresses.find((a) => a.city === id);
+      if (match || addresses.some((a) => a.city === b.city)) {
+        setValue("address", match?.address ?? "");
+        setValue("postalCode", match?.postalCode ?? "");
+        setValue("notes", match?.notes ?? "");
+      }
+    }
+    city(id);
+  }
   const fields = {
     name: t("Nom complet", "الاسم الكامل"),
     phone: t("Téléphone", "الهاتف"),
     address: t("Adresse de livraison", "عنوان التوصيل"),
+    postalCode: t("Code postal (facultatif)", "الرمز البريدي (اختياري)"),
     email: t("E-mail (facultatif)", "البريد الإلكتروني (اختياري)"),
     notes: t("Instructions (facultatif)", "ملاحظات (اختياري)"),
   };
@@ -172,6 +206,7 @@ export function Cart({
           t("Total : ", "الإجمالي: ") + money(total),
           zone.name[l],
           data.address,
+          ...(data.postalCode ? [data.postalCode] : []),
           data.notes,
         ].join("\n");
         window.location.assign(whatsapp(s.settings.whatsapp, message));
@@ -230,14 +265,21 @@ export function Cart({
         </Link>
       </div>
     );
-  const shipping = (
+  const shipping = !s.zones.length ? (
+    <p role="status">
+      {t(
+        "Aucune zone de livraison n’est configurée.",
+        "لم يتم إعداد أي منطقة للتوصيل بعد.",
+      )}
+    </p>
+  ) : (
     <label>
       {t("Ville de livraison", "مدينة التوصيل")}
       <select
         {...register("city")}
         disabled={!hydrated}
         value={zone?.id ?? ""}
-        onChange={(e) => city(e.target.value)}
+        onChange={(e) => changeDeliveryCity(e.target.value)}
         aria-invalid={!!errors.city}
       >
         <option value="">{t("Choisir une ville", "اختر المدينة")}</option>
@@ -269,17 +311,19 @@ export function Cart({
               )}
             </p>
           )}
-          {user?.addresses.map((a) => (
+          {addresses.map((a) => (
             <button
               className="pill"
               type="button"
               key={a.id}
               onClick={() => {
                 setValue("address", a.address);
+                setValue("postalCode", a.postalCode);
+                setValue("notes", a.notes);
                 city(a.city);
               }}
             >
-              {a.address}
+              {a.address} · {s.zones.find((z) => z.id === a.city)?.name[l]}
             </button>
           ))}
           {shipping}
@@ -296,14 +340,30 @@ export function Cart({
             return (
               <label key={key}>
                 {label}
-                <input
-                  {...register(name)}
-                  type={
-                    key === "phone" ? "tel" : key === "email" ? "email" : "text"
-                  }
-                  placeholder={key === "phone" ? "06••••••••" : undefined}
-                  aria-invalid={!!errors[name]}
-                />
+                {name === "notes" || name === "address" ? (
+                  <textarea
+                    rows={2}
+                    {...register(name)}
+                    aria-invalid={!!errors[name]}
+                  />
+                ) : (
+                  <input
+                    {...register(name)}
+                    inputMode={name === "postalCode" ? "numeric" : undefined}
+                    autoComplete={
+                      name === "postalCode" ? "postal-code" : undefined
+                    }
+                    type={
+                      key === "phone"
+                        ? "tel"
+                        : key === "email"
+                          ? "email"
+                          : "text"
+                    }
+                    placeholder={key === "phone" ? "06••••••••" : undefined}
+                    aria-invalid={!!errors[name]}
+                  />
+                )}
                 {errors[name] && (
                   <small role="alert">
                     {t("Veuillez vérifier ce champ.", "تحقق من هذا الحقل.")}

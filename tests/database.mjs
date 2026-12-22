@@ -257,6 +257,67 @@ test("official imports verify promoted galleries and safely recover stale local 
   assert.deepEqual(changed, { storage_url: null, url: "replacement.webp" });
 });
 
+test("profile transactions validate zones and isolate address ownership and defaults", async (t) => {
+  const db = await database(t, "demo/fixtures.sql");
+  const owner = "00000000-0000-4000-8000-000000000001";
+  const other = "00000000-0000-4000-8000-000000000002";
+  await db.exec(`reset role; insert into auth.users values ('${other}');
+    insert into profiles(id) values ('${other}'); set role jawda_backend;`);
+  const data = {
+    name: "Test",
+    phone: "0600000000",
+    city: "rabat",
+    address: "Address A",
+    postalCode: "12345",
+    notes: "Test notes",
+  };
+  const save = (action, id = null, value = data, actor = owner) =>
+    db.query("select save_customer_details($1,$2,$3,$4)", [
+      actor,
+      action,
+      id,
+      JSON.stringify(value),
+    ]);
+  const read = async () =>
+    (
+      await db.query(
+        "select * from addresses where owner=$1 order by is_default desc",
+        [owner],
+      )
+    ).rows;
+  await save("profile");
+  const [a] = await read();
+  assert.equal(a.is_default, true);
+  assert.equal(a.postal_code, "12345");
+  assert.equal(a.instructions, data.notes);
+  await save("address", null, { ...data, address: "Address B" });
+  const [, b] = await read();
+  for (const action of ["default", "delete", "profile", "address"])
+    await assert.rejects(save(action, a.id, data, other));
+  await assert.rejects(
+    save("profile", a.id, { ...data, city: "invalid", name: "Changed" }),
+  );
+  assert.equal(
+    (await db.query("select name from profiles where id=$1", [owner])).rows[0]
+      .name,
+    "Test",
+  );
+  await save("default", b.id);
+  assert.equal((await read())[0].id, b.id);
+  await save("delete", b.id);
+  assert.deepEqual(await read(), [a]);
+  await save("address", a.id, { ...data, city: "fes" });
+  assert.equal((await read())[0].city, "fes");
+  await db.exec("delete from delivery_zones");
+  await save("profile", null, { name: data.name, phone: data.phone });
+  await assert.rejects(save("address"));
+  for (const role of ["anon", "authenticated"]) {
+    await db.exec("set role " + role);
+    await assert.rejects(read(), /permission denied/);
+    await assert.rejects(save("delete", a.id), /permission denied/);
+  }
+});
+
 test("Checkout and access boundaries", async (t) => {
   const db = await database(t, "tests/regression.sql");
   const one = async (sql, args) => (await db.query(sql, args)).rows[0];

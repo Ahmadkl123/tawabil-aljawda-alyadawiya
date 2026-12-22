@@ -10,5 +10,6 @@ playwright-report/
 *.log
 .next/
 .vercel/
+supabase/.temp/
 next-env.d.ts
 *.tsbuildinfo

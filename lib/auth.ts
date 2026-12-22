@@ -39,6 +39,7 @@ export async function identity(): Promise<Profile | null> {
     if (!token || (await cookies()).get("preview")?.value !== token)
       return null;
     id = "00000000-0000-4000-8000-000000000001";
+    email = "admin@example.test";
   } else {
     const {
       data: { user },

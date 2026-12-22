@@ -185,37 +185,6 @@ export async function logout() {
   else await (await supabase()).auth.signOut();
   revalidatePath("/", "layout");
 }
-export async function saveProfile(data: unknown) {
-  const u = await identity();
-  if (!u) return false;
-  const r = contact
-    .pick({ name: true, phone: true })
-    .extend({ city: z.string().max(80), address: z.string().max(400) })
-    .safeParse(data);
-  if (!r.success) return false;
-  const { name, phone, city, address } = r.data;
-  await query("update profiles set name=$1,phone=$2 where id=$3", [
-    name,
-    phone,
-    u.id,
-  ]);
-  if (city && address)
-    await query(
-      "insert into addresses(owner,city,address) values($1,$2,$3) on conflict do nothing",
-      [u.id, city, address],
-    );
-  revalidatePath("/", "layout");
-  return true;
-}
-export async function removeAddress(id: string) {
-  const u = await identity();
-  if (u)
-    await query("delete from addresses where owner=$1 and id=$2", [
-      u.id,
-      z.uuid().parse(id),
-    ]);
-  revalidatePath("/", "layout");
-}
 export async function favorite(id: string, add: boolean) {
   const u = await identity();
   if (u)

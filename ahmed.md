@@ -7,10 +7,10 @@ Read [AGENTS.md](AGENTS.md) and this entire file before making changes. This is 
 | Item | Verified state on 2026-12-22 |
 |---|---|
 | Repository | [Ahmadkl123/tawabil-aljawda-alyadawiya](https://github.com/Ahmadkl123/tawabil-aljawda-alyadawiya.git) on `origin` |
-| Checkout | `codex/spice-catalog`. Both remote heads and local branches matched `128dc79` before the gallery verification fix. |
-| Last verified application | `4ca7b38` restored the correct cart before enabling purchases. `128dc79` added persistent memory. See the latest importer milestone below for subsequent work. |
+| Checkout | `codex/spice-catalog`. Local and remote feature and `main` heads matched `2d2bda7` before the customer profile milestone. |
+| Last verified application | `2d2bda7` fixed gallery verification. The customer profile milestone below records the subsequent migration and tests. |
 | Local demo | [French](http://127.0.0.1:3001/fr/produits) and [Arabic](http://127.0.0.1:3001/ar/produits). Start the launcher first. All 20 offers are test data. |
-| Hosted Supabase | Read-only check found 8 matching migration versions, 1 settings record with business fields, 20 drafts, 18 with images, 0 Storage links, 0 objects under `shop/official/`, 0 admin profiles, 0 published products, 0 variants, 0 delivery zones, 0 recipes and 0 Instagram entries. Version numbers alone do not establish identical schemas. |
+| Hosted Supabase | Nine migrations including customer addresses. Verified 20 drafts, 18 bundled photos, no Storage links or official objects, no staff profile and no delivery zones. The owner chose to leave real zones empty for now. Last inventory check found no active offers, variants, recipes or Instagram entries. Recheck before launch. |
 | Release | **BLOCKED.** Real sales are unavailable. No public deployment authorized. Do not deploy from a Git push or treat a passing demo as launch approval. |
 | Next task | Confirm the verified owner identity and authorization before granting shop admin. Complete authenticated upload, verify all 18 objects and links, then check hosted ordinary-user denial. Never infer the owner from the number of accounts. |
 
@@ -109,7 +109,7 @@ The last local verification used Windows PowerShell, Node 20.20.2 and npm 10.8.2
 
 ## Database and security
 
-Apply only pending files from [supabase/migrations](supabase/migrations), in filename order after reviewing the target. Preserve deployed migration history. Never run demo or regression SQL against hosted data. These eight files account for the checked versions.
+Apply only pending files from [supabase/migrations](supabase/migrations), in filename order after reviewing the target. Preserve deployed migration history. Never run demo or regression SQL against hosted data. These nine files account for the checked versions.
 
 | Migration | Tables, functions and invariant |
 |---|---|
@@ -121,6 +121,7 @@ Apply only pending files from [supabase/migrations](supabase/migrations), in fil
 | `20261220225439_keep_reserved_variant.sql` | Deferred `keep_reserved_variant` trigger protects variants needed by open orders. Turn availability off to stop selling. |
 | `20261221213324_official_product_drafts.sql` | `product_drafts` records sources, bundled images, known details, upload links and access rules. |
 | `20261221224557_bilingual_catalog.sql` | Stable numbers, names, categories, search, SEO, confirmation flags and two entries without images. |
+| `20261222164903_customer_addresses.sql` | Adds postal code, instructions, a unique default per owner and backend-only `save_customer_details`. Applied to hosted Supabase. |
 
 **Order integrity.** The database checkout groups basket lines, checks bounds (1–50 lines, 1–99 per variant), serializes retries with a ticket and advisory lock, locks products and variants in stable order, checks active status, stock, current sale price, coupon and delivery rules, and compares the expected total. Stock decrement, phone-based customer upsert, COD order with UUID reference and line snapshots commit together or roll back. Keep the ticket stable on retry. Status progresses from pending through confirmed, preparing and sent to delivered. Cancellation restores reserved stock once. Delivered and cancelled are final. Keep tracking limited to the intended information.
 
@@ -160,7 +161,7 @@ The [original audit](PROJECT_AUDIT.md) (`001d8f2`, `355df41`) started at `e1815a
 | 9. Checkout and COD | COMPLETED AND TESTED | Direct and basket checkout, guest and signed-in orders, fees, coupons, references and atomic inventory validated locally by workflow, purchase, fulfillment, demo and database tests. Hosted sales remain blocked. | `15782dd`, `def794f`, `ba31071`, `4ab6860` |
 | 10. Tracking | COMPLETED AND TESTED | `app/actions.ts` and confirmation route expose reference lookup and account history. Demo and fulfillment verify status changes and cancellation. | `0975238`, `3b9e881` |
 | 11. WhatsApp | IMPLEMENTED BUT NOT FULLY TESTED | `lib/model.ts`, `checkout.tsx` and support links generate messages. WhatsApp and demo suites check number, totals and draft text. No message sent. Check physical app handoff. | `d809c13`, `4c5cdcd` |
-| 12. Customer authentication | IMPLEMENTED BUT NOT FULLY TESTED | `account.tsx`, `lib/auth.ts` and `app/actions.ts` support registration, login, profile, addresses, favorites, history and logout. Fulfillment covers local account flows. Verify real email and two-account isolation. | `0e8141c`, `57daedc` |
+| 12. Customer authentication | IMPLEMENTED BUT NOT FULLY TESTED | Profile and address persistence, checkout defaults, history, favorites, logout and owner isolation tested locally. Real password and email changes need an end-to-end check with a designated account. | `0e8141c`, `57daedc` and profile milestone |
 | 13. Staff authentication | IMPLEMENTED BUT NOT FULLY TESTED | Staff gates and role checks in server page and actions. Admin and contact suites cover local protection. First verified hosted staff identity still required. | `757b566`, `e8f1923` |
 | 14. Dashboard | COMPLETED AND TESTED | `dashboard.tsx` handles overview, sales, incoming orders, fulfillment, customers, notes and CSV. Admin, fulfillment and demo verify local orders, status, export and metrics. Check scale separately. | `757b566`, `3b9e881`, `6d54bb3` |
 | 15. Catalog administration | IMPLEMENTED BUT NOT FULLY TESTED | `editor.tsx`, `app/admin-actions.ts` and `write_products` cover edits, import, duplicate rejection and inventory. Admin, content, photos, workflow and database tests. Verify full hosted media and import flow. | `757b566`, `f40e5f2`, `021dfd9` |
@@ -170,7 +171,7 @@ The [original audit](PROJECT_AUDIT.md) (`001d8f2`, `355df41`) started at `e1815a
 | 19. Instagram and Facebook | IN PROGRESS | Official links and staff-curated Instagram gallery in `business-links.tsx`, `home.tsx` and editor. Content suite checks selected links. No hosted posts or verified automatic feed. Obtain authorized media. | `aa50107`, `f40e5f2` |
 | 20. Supabase PostgreSQL | IMPLEMENTED BUT NOT FULLY TESTED | `lib/db.ts` handles TLS, JSON and pooler constraints. The restricted login read and matched all 20 hosted draft mappings. Local SQL tests passed. Test realistic concurrent writes in isolation. | `15782dd`, `32d9444` |
 | 21. Supabase Storage | BLOCKED | Staff importer now verifies source numbers, draft links and promoted product galleries. Isolated policy and importer tests passed. No authenticated hosted staff import verified. Follow the secure handoff above. | `45cd021` and the gallery verification milestone below |
-| 22. Migrations and RLS | IMPLEMENTED BUT NOT FULLY TESTED | All eight version numbers matched. Local migration, permission and transactional tests passed. Recheck hosted role matrix and event trigger grants without changing policies. | `88a8989`, `e8f1923`, `9b4ed92` |
+| 22. Migrations and RLS | IMPLEMENTED BUT NOT FULLY TESTED | All nine version numbers matched. Local migration, permission and transactional tests passed. Recheck hosted role matrix and event trigger grants without changing policies. | `88a8989`, `e8f1923`, `9b4ed92` |
 | 23. Security | IN PROGRESS | Session checks, Zod, SQL controls, restricted backend and contact throttling tested in parts. Review guest checkout and registration abuse controls, backups and monitoring before launch. | `e8f1923`, `32d9444`, `e1815ad` |
 | 24. SEO and accessibility | IMPLEMENTED BUT NOT FULLY TESTED | `lib/seo.ts`, `app/robots.ts`, `app/sitemap.ts` and locale route implement metadata, localized canonicals, structured data and private/preview indexing controls. Metadata and navigation passed. Check production origin, assistive technology, focus and contrast. | `3c12b72`, `5288504` |
 | 25. Performance | IN PROGRESS | Scoped account history, cached reads, indexes and conditional editorial fetches. Functional regression passed. Measure real mobile performance and evaluate server pagination for large catalogs and order lists. | `57daedc`, `88a8989`, `7a3d26d` |
@@ -180,6 +181,18 @@ The [original audit](PROJECT_AUDIT.md) (`001d8f2`, `355df41`) started at `e1815a
 | Public deployment | PENDING | Keep deployment disabled pending explicit owner approval. GitHub synchronization is authorized separately. | `eaad8f1` |
 
 ## Verification and open work
+
+### Customer profile and saved addresses • 2026-12-22
+
+**Owner decision.** Keep real Supabase delivery zones empty until further instructions. Never copy demo rates to the hosted shop. The [Supabase account](http://127.0.0.1:3002/fr/compte) explains when delivery is unavailable and still allows contact updates. Use the [isolated demo](http://127.0.0.1:3001/fr/compte) for delivery tests.
+
+- The old dropdown reflected zero hosted zones and never selected a saved address. During development, a query expected new columns before migration and the open page returned “Service indisponible”. Restored the old read, applied and verified the migration, then switched to the new query. Apply compatible schema additions before activating dependent reads in future.
+- `components/account.tsx`, `components/profile.tsx` and `components/city-picker.tsx` separate profile, orders, addresses, favorites, password and logout in French and Arabic. Search configured zones by French name, Arabic name or ID. The profile edits the default address. Customers can add, edit, delete and choose a default. Five-digit postal code and delivery instructions are optional.
+- `app/account-actions.ts` replaces the previous profile mutations in `app/actions.ts`. Bind ownership to the verified session. Validate with Zod, check zones and lock the profile for transactional changes. Email and password changes use Supabase Auth with current password verification. `lib/auth.ts`, `lib/model.ts` and `lib/db.ts` scope personal reads and include the demo email. `components/checkout.tsx` fills contact details and default delivery information, respecting an explicit basket city. `components/dashboard.tsx` includes postal codes in order details and CSV.
+- `supabase/migrations/20261222164903_customer_addresses.sql` preserves existing addresses, RLS and Storage policies. Hosted column and function privilege checks passed. `.gitignore` excludes Supabase CLI cache. No real address or credential was changed in testing.
+- `tests/database.mjs` checks two owners, denied direct access, rollback on an invalid zone, defaults and contact-only updates. `tests/profile.spec.ts` and `tests/fulfillment.spec.ts` exercise search, keyboard input, save, reload, editing, default switching, deletion, checkout, fulfillment and reviews. Verified the hosted signed-in page and no-zones notice. Credential changes, reauthentication failures, mismatched identity and pending confirmation were simulated. Live email delivery and password changes remain unverified. Review existing Supabase advisor warnings for leaked-password protection and definer functions before launch.
+
+- Local checks for `feat(account): manage customer profiles and saved delivery addresses` passed lint, TypeScript, production build, 7/7 database and redirect tests and 51/51 browser tests. After expanding profile coverage, all four profile scenarios passed at 390 and 1440 px in both languages, bringing the suite to 53 cases. Lint and type checks passed again. The isolated demo listed 11 cities and “fes” matched Fès alone in both languages. Guest checkout retains the manually selected city across a direct purchase. Signed-in checkout keeps saved address details out of the guest basket.
 
 ### Official gallery verification • 2026-12-22
 
