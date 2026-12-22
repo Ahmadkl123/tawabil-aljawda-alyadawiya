@@ -41,7 +41,7 @@ test("pagination, sort, combined variant filters, zoom and recently viewed", asy
     "true",
   );
   await page.getByRole("button", { name: "100 g" }).click();
-  await page.getByLabel("Agrandir").click();
+  await page.getByRole("button", { name: "Agrandir", exact: true }).click();
   await expect(page.getByRole("dialog").locator("img")).toBeVisible();
   await page.keyboard.press("Escape");
   await page.goto("/fr");
