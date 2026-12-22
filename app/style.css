@@ -501,6 +501,9 @@ footer .lang {
   color: #773c18;
   font-size: 13px;
 }
+.menu-tools {
+  display: contents;
+}
 .floating,
 .heart,
 .quick {
@@ -739,6 +742,20 @@ body:has(dialog[open]) {
   }
 }
 @media (max-width: 750px) {
+  /* Keep the shortcut clear of both columns of purchase buttons. */
+  body:has(.purchase-buttons) .menu-tools {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+  body:has(.purchase-buttons) .floating {
+    position: static;
+    width: 36px;
+    height: 36px;
+  }
+  .menu-tools .floating svg {
+    width: 20px;
+  }
   /* Checkout already has a WhatsApp action and a footer contact link. */
   body:has(#checkout) .floating {
     display: none;

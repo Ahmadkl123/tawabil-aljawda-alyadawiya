@@ -148,13 +148,22 @@ function Page({
       </div>
       <header>
         <div className="wrap between">
-          <button
-            className="mobile"
-            aria-label={t("Menu", "القائمة")}
-            onClick={() => open("menu")}
-          >
-            <Menu />
-          </button>
+          <div className="menu-tools">
+            <button
+              className="mobile"
+              aria-label={t("Menu", "القائمة")}
+              onClick={() => open("menu")}
+            >
+              <Menu />
+            </button>
+            <Support
+              floating
+              message={t(
+                "Bonjour, je souhaite vous contacter.",
+                "السلام عليكم، أود التواصل معكم.",
+              )}
+            />
+          </div>
           <Brand />
           <nav className="desktop">
             {links[0]}
@@ -331,13 +340,6 @@ function Page({
           </div>
         </div>
       </footer>
-      <Support
-        floating
-        message={t(
-          "Bonjour, je souhaite vous contacter.",
-          "السلام عليكم، أود التواصل معكم.",
-        )}
-      />
       {panel && (
         <Modal
           wide={typeof panel === "object"}
