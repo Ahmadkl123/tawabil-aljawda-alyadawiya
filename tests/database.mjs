@@ -133,6 +133,130 @@ test("all demo shipping rates, threshold after discount, and cancellation", asyn
   );
 });
 
+test("the shop upload policy admits staff only and respects profile isolation", async (t) => {
+  const db = await database(t, "demo/fixtures.sql");
+  // Model Supabase's authenticated role and request identity only in PGlite.
+  // Exercise the existing policy from the store migration without changing it.
+  const staff = "00000000-0000-4000-8000-000000000001";
+  const customer = "00000000-0000-4000-8000-000000000002";
+  await db.exec(`
+    reset role;
+    insert into auth.users values ('${customer}');
+    insert into profiles(id) values ('${customer}');
+    create or replace function auth.uid() returns uuid language sql as $$
+      select current_setting('test.actor', true)::uuid
+    $$;
+    alter table storage.objects enable row level security;
+    grant usage on schema auth, storage to authenticated;
+    grant insert on storage.objects to authenticated;
+    set role anon;
+  `);
+  const upload = (bucket) =>
+    db.query("insert into storage.objects(bucket_id) values ($1)", [bucket]);
+  await assert.rejects(upload("shop"), /permission denied/);
+  for (const actor of [customer, staff]) {
+    await db.exec(`set role authenticated; set test.actor = '${actor}'`);
+    assert.deepEqual((await db.query("select id from profiles")).rows, [
+      { id: actor },
+    ]);
+    await assert.rejects(upload("other"), /row-level security/);
+    if (actor === customer) {
+      await assert.rejects(upload("shop"), /row-level security/);
+    } else {
+      assert.equal((await upload("shop")).affectedRows, 1);
+    }
+  }
+});
+
+test("official imports verify promoted galleries and safely recover stale local links", async (t) => {
+  const db = await database(t, "demo/fixtures.sql");
+  const run = async (sql, args) => (await db.query(sql, args)).rows;
+  const draft = async () =>
+    (await run("select * from product_drafts where id='photo-02'"))[0];
+  const gallery = async () =>
+    (
+      await run(
+        "select url from product_images where product='photo-02' order by position",
+      )
+    ).map((r) => r.url);
+  const original = await draft();
+  const bytes = await readFile("public" + original.image);
+  let uploads = 0;
+  const bucket = {
+    getPublicUrl: (key) => ({
+      data: {
+        publicUrl: "https://example.test/storage/v1/object/public/shop/" + key,
+      },
+    }),
+    upload: async () => {
+      uploads++;
+      return { error: null };
+    },
+  };
+  const transfer = (row) =>
+    transferPhoto(row, bucket, run, async () => new Response(bytes));
+  await run("update product_images set url='other.webp' where product=$1", [
+    original.id,
+  ]);
+  await assert.rejects(transfer(original), /association/i);
+  assert.equal((await draft()).storage_url, null);
+  assert.deepEqual(await gallery(), ["other.webp"]);
+  assert.equal(uploads, 0);
+  await run("insert into product_images values ($1,$2,1)", [
+    original.id,
+    original.image,
+  ]);
+  await assert.rejects(transfer({ ...original, sources: [3] }), /association/i);
+  await assert.rejects(
+    transfer({ ...original, catalog_no: 2 }),
+    /association/i,
+  );
+  await transfer(original);
+  const linked = await draft();
+  assert.ok(linked.storage_url.includes("/official/photo-02-"));
+  assert.deepEqual(await gallery(), ["other.webp", linked.storage_url]);
+  // An editor opened before the import can save the old local path again.
+  await run(
+    "update product_images set url=$1 where product=$2 and position=1",
+    [original.image, original.id],
+  );
+  await transfer(linked);
+  assert.deepEqual(await gallery(), ["other.webp", linked.storage_url]);
+  await run("insert into product_images values ($1,$2,2)", [
+    original.id,
+    original.image,
+  ]);
+  await assert.rejects(transfer(linked), /association/i);
+  assert.deepEqual(await gallery(), [
+    "other.webp",
+    linked.storage_url,
+    original.image,
+  ]);
+  await run("delete from product_images where product=$1", [original.id]);
+  await assert.rejects(transfer(linked), /association/i);
+  assert.deepEqual(await gallery(), []);
+  assert.equal(uploads, 1);
+  // The gallery can change during the round trip to Storage.
+  const [second] = await run(
+    "select * from product_drafts where id='photo-03'",
+  );
+  await assert.rejects(
+    transferPhoto(second, bucket, run, async () => {
+      await run(
+        "update product_images set url='replacement.webp' where product=$1",
+        [second.id],
+      );
+      return new Response(await readFile("public" + second.image));
+    }),
+    /association/i,
+  );
+  const [changed] = await run(
+    "select d.storage_url, i.url from product_drafts d join product_images i on i.product=d.id where d.id=$1",
+    [second.id],
+  );
+  assert.deepEqual(changed, { storage_url: null, url: "replacement.webp" });
+});
+
 test("Checkout and access boundaries", async (t) => {
   const db = await database(t, "tests/regression.sql");
   const one = async (sql, args) => (await db.query(sql, args)).rows[0];
@@ -235,7 +359,7 @@ test("Checkout and access boundaries", async (t) => {
       run,
       async () => new Response("wrong file"),
     ),
-    /Verification failed/,
+    /association/i,
   );
   assert.equal(
     (await one("select count(storage_url)::int n from product_drafts")).n,

@@ -7,12 +7,12 @@ Read [AGENTS.md](AGENTS.md) and this entire file before making changes. This is 
 | Item | Verified state on 2026-12-22 |
 |---|---|
 | Repository | [Ahmadkl123/tawabil-aljawda-alyadawiya](https://github.com/Ahmadkl123/tawabil-aljawda-alyadawiya.git) on `origin` |
-| Checkout | `codex/spice-catalog`. Before this documentation milestone, local and remote feature and `main` heads matched `4ca7b38104f94367e45887c3b34a054d019ee3a0`. |
-| Last verified application | `4ca7b38` restored the correct cart before enabling purchases and explained unavailable actions. See verification below. |
+| Checkout | `codex/spice-catalog`. Both remote heads and local branches matched `128dc79` before the gallery verification fix. |
+| Last verified application | `4ca7b38` restored the correct cart before enabling purchases. `128dc79` added persistent memory. See the latest importer milestone below for subsequent work. |
 | Local demo | [French](http://127.0.0.1:3001/fr/produits) and [Arabic](http://127.0.0.1:3001/ar/produits). Start the launcher first. All 20 offers are test data. |
 | Hosted Supabase | Read-only check found 8 matching migration versions, 1 settings record with business fields, 20 drafts, 18 with images, 0 Storage links, 0 objects under `shop/official/`, 0 admin profiles, 0 published products, 0 variants, 0 delivery zones, 0 recipes and 0 Instagram entries. Version numbers alone do not establish identical schemas. |
 | Release | **BLOCKED.** Real sales are unavailable. No public deployment authorized. Do not deploy from a Git push or treat a passing demo as launch approval. |
-| Next task | Establish a verified owner admin session, import and verify the 18 unique photo files securely, then check ordinary-user denial. Continue independent work while awaiting access or business decisions. |
+| Next task | Confirm the verified owner identity and authorization before granting shop admin. Complete authenticated upload, verify all 18 objects and links, then check hosted ordinary-user denial. Never infer the owner from the number of accounts. |
 
 ### Continuity and source priority
 
@@ -168,8 +168,8 @@ The [original audit](PROJECT_AUDIT.md) (`001d8f2`, `355df41`) started at `e1815a
 | 17. Reviews | COMPLETED AND TESTED | Delivered purchase eligibility and moderation gate public reviews. `app/actions.ts`, admin actions and `lib/db.ts`. Fulfillment suite passed. Never add fictional testimonials. | `315b009`, `3b9e881` |
 | 18. Recipes | IN PROGRESS | `home.tsx` and editor support translated recipes, ingredients, steps and related products. Local fixture exercises display. Hosted collection empty. Confirm editorial material and end-to-end publishing. | `0e8141c`, `5288504` |
 | 19. Instagram and Facebook | IN PROGRESS | Official links and staff-curated Instagram gallery in `business-links.tsx`, `home.tsx` and editor. Content suite checks selected links. No hosted posts or verified automatic feed. Obtain authorized media. | `aa50107`, `f40e5f2` |
-| 20. Supabase PostgreSQL | IMPLEMENTED BUT NOT FULLY TESTED | `lib/db.ts` handles TLS, JSON and pooler constraints. Hosted counts read and local SQL tests passed. Verify the restricted login separately from connector access and test realistic concurrent writes in isolation. | `15782dd`, `32d9444` |
-| 21. Supabase Storage | BLOCKED | Staff importer and guarded linking implemented. No authenticated hosted staff import verified. Zero linked objects. Follow the secure handoff above. | `45cd021` |
+| 20. Supabase PostgreSQL | IMPLEMENTED BUT NOT FULLY TESTED | `lib/db.ts` handles TLS, JSON and pooler constraints. The restricted login read and matched all 20 hosted draft mappings. Local SQL tests passed. Test realistic concurrent writes in isolation. | `15782dd`, `32d9444` |
+| 21. Supabase Storage | BLOCKED | Staff importer now verifies source numbers, draft links and promoted product galleries. Isolated policy and importer tests passed. No authenticated hosted staff import verified. Follow the secure handoff above. | `45cd021` and the gallery verification milestone below |
 | 22. Migrations and RLS | IMPLEMENTED BUT NOT FULLY TESTED | All eight version numbers matched. Local migration, permission and transactional tests passed. Recheck hosted role matrix and event trigger grants without changing policies. | `88a8989`, `e8f1923`, `9b4ed92` |
 | 23. Security | IN PROGRESS | Session checks, Zod, SQL controls, restricted backend and contact throttling tested in parts. Review guest checkout and registration abuse controls, backups and monitoring before launch. | `e8f1923`, `32d9444`, `e1815ad` |
 | 24. SEO and accessibility | IMPLEMENTED BUT NOT FULLY TESTED | `lib/seo.ts`, `app/robots.ts`, `app/sitemap.ts` and locale route implement metadata, localized canonicals, structured data and private/preview indexing controls. Metadata and navigation passed. Check production origin, assistive technology, focus and contrast. | `3c12b72`, `5288504` |
@@ -181,7 +181,17 @@ The [original audit](PROJECT_AUDIT.md) (`001d8f2`, `355df41`) started at `e1815a
 
 ## Verification and open work
 
-### Latest verified application baseline
+### Official gallery verification • 2026-12-22
+
+**IMPLEMENTED BUT NOT FULLY TESTED** on hosted Storage. The change titled `fix(storage): verify official photo associations before reporting success` updates `lib/official-upload.mjs`, `app/admin-actions.ts`, `components/official-upload.tsx`, `tests/database.mjs`, `README.md` and this file.
+
+- The previous importer counted a correct draft URL even when the promoted product no longer referenced its photo. The regression reproduced that false success. Before upload, check the catalog number, source list and gallery. After checking downloaded bytes, link only the expected local image and verify the exact remote reference. An interrupted edit can restore a local URL. Retrying repairs that URL without re-uploading or modifying other gallery entries. Missing or duplicate references and conflicting content stop the batch and identify the affected file.
+- Read-only hosted checks verified all 20 draft IDs, source arrays and paths with the restricted application role. The 18 distinct bundled photos still await authenticated import. Storage RLS is enabled with the staff insert policy. No anonymous insert policy was found. The account page and signed-out admin redirect were exercised in French and Arabic on port 3002. Confirm the intended account with the owner before granting privileges. Keep identities and credentials out of project memory.
+- Local checks passed lint, TypeScript, production build and 6/6 database and redirect tests. PGlite exercised the existing staff policy with two isolated profiles and simulated Storage, including denial, byte mismatch, duplicate, stale and concurrent gallery edits. Isolated Chrome checks in French and Arabic used simulated action results to verify the stop message, accurate count and successful retry. No hosted policies, original images or commercial data changed.
+
+- All 49 existing Playwright tests passed locally on the production build.
+
+### Previous application baseline
 
 At `4ca7b38` lint, Next type generation, TypeScript and the production webpack build passed. `npm run dbtest` passed **4/4** (three isolated SQL tests and one entry redirect test). `npm test` passed **49/49** Chromium tests. GitHub Actions succeeded for [main](https://github.com/Ahmadkl123/tawabil-aljawda-alyadawiya/actions/runs/51022096159) and [feature](https://github.com/Ahmadkl123/tawabil-aljawda-alyadawiya/actions/runs/51022087658). These results belong to the application baseline. Run the checks on each new revision.
 

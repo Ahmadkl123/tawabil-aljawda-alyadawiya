@@ -4,7 +4,10 @@ import { revalidatePath } from "next/cache";
 import { staff, supabase } from "@/lib/auth";
 import { query, demo } from "@/lib/db";
 import { businessFields } from "@/lib/business";
-import { transferPhoto } from "@/lib/official-upload.mjs";
+import {
+  PhotoAssociationError,
+  transferPhoto,
+} from "@/lib/official-upload.mjs";
 import { slug, statuses } from "@/lib/model";
 import type { Editable } from "@/lib/admin";
 const plain = z.string().trim().min(1).max(4000);
@@ -294,21 +297,29 @@ export async function notes(id: string, value: string) {
   ]);
   return refresh();
 }
-export async function uploadOfficial(id: string) {
+export async function uploadOfficial(
+  id: string,
+): Promise<"verified" | "mismatch" | "failed"> {
   await staff();
-  if (demo || !slug.safeParse(id).success) return false;
+  if (demo || !slug.safeParse(id).success) return "failed";
   try {
     const [draft] = await query<{
       id: string;
       image: string;
       storage_url: string | null;
-    }>("select id,image,storage_url from product_drafts where id=$1", [id]);
-    if (!draft) return false;
+      catalog_no: number;
+      sources: number[];
+    }>(
+      "select id,image,storage_url,catalog_no,sources from product_drafts where id=$1",
+      [id],
+    );
+    if (!draft) return "mismatch";
     const client = await supabase();
     await transferPhoto(draft, client.storage.from("shop"), query);
-    return true;
-  } catch {
-    return false;
+    return "verified";
+  } catch (error) {
+    if (error instanceof PhotoAssociationError) return "mismatch";
+    return "failed";
   }
 }
 

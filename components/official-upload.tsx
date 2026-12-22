@@ -11,16 +11,23 @@ export function OfficialUpload({ ids, l }: { ids: string[]; l: Lang }) {
   const [busy, setBusy] = useState(false);
   const [count, setCount] = useState<number | null>(null);
   const [failed, setFailed] = useState<string[]>([]);
+  const [mismatch, setMismatch] = useState<string | null>(null);
   async function start() {
     setBusy(true);
     setFailed([]);
+    setMismatch(null);
     setCount(0);
     let verified = 0;
     const errors: string[] = [];
     try {
       for (const id of ids) {
         try {
-          if (await uploadOfficial(id)) setCount(++verified);
+          const result = await uploadOfficial(id);
+          if (result === "mismatch") {
+            setMismatch(id);
+            break;
+          }
+          if (result === "verified") setCount(++verified);
           else errors.push(id);
         } catch {
           errors.push(id);
@@ -49,6 +56,15 @@ export function OfficialUpload({ ids, l }: { ids: string[]; l: Lang }) {
           <bdi>
             {count} / {ids.length}
           </bdi>
+        </p>
+      )}
+      {mismatch && (
+        <p role="alert">
+          {t(
+            "Import interrompu. Vérifiez le fichier original et les photos associées au produit avant de réessayer.",
+            "توقف الاستيراد. تحقق من الملف الأصلي والصور المرتبطة بالمنتج قبل إعادة المحاولة.",
+          )}{" "}
+          <bdi>{mismatch}</bdi>
         </p>
       )}
       {failed.length > 0 && (

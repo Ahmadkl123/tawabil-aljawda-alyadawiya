@@ -119,8 +119,12 @@ have no stock, price, checkout or product detail route.
 2. Choose **Importer et vérifier les photos officielles**. The server checks
    the staff session for each file and uses the existing Storage policy.
    It writes without overwriting, compares the downloaded bytes with the
-   bundled WebP and verifies the database link. Retry interrupted batches
-   with the same button. Already linked photos are checked again.
+     bundled WebP and verifies the draft link. For an existing product, it
+     also checks that exactly one gallery entry points to the verified photo.
+     A mismatch stops the batch and identifies the photo. Check its source
+     numbers, catalog entry and gallery before retrying with the same button.
+     A retry verifies existing uploads and repairs a stale local reference
+     for the same product without replacing any other gallery images.
 3. Confirm **18 / 18** before launch. Local photos remain available until
    each transfer succeeds. Only the approved photos belong in this public bucket.
 4. Create approved collections, then use **Brouillons photo → Compléter**.
