@@ -2,6 +2,29 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFile, readdir } from "node:fs/promises";
 import { PGlite } from "@electric-sql/pglite";
+import { once } from "node:events";
+import { demoEntry } from "../demo/entry.mjs";
+test("local entry preserves the checkout URL and never forwards a stale submission", async (t) => {
+  const server = demoEntry().listen(0, "127.0.0.1");
+  t.after(() => server.close());
+  await once(server, "listening");
+  const base = "http://127.0.0.1:" + server.address().port;
+  for (const path of [
+    "/fr/produits",
+    "/ar/commande?achat=photo-02-100&quantite=1",
+    "//example.test/",
+  ]) {
+    const res = await fetch(base + path, { redirect: "manual" });
+    assert.equal(res.status, 302);
+    assert.equal(res.headers.get("location"), "http://127.0.0.1:3001" + path);
+  }
+  const post = await fetch(base + "/fr/commande", {
+    method: "POST",
+    redirect: "manual",
+  });
+  assert.equal(post.status, 405);
+  assert.equal(post.headers.get("location"), null);
+});
 import { transferPhoto } from "../lib/official-upload.mjs";
 async function database(t, fixture) {
   const db = new PGlite();
@@ -21,10 +44,12 @@ async function database(t, fixture) {
 test("demo maps each original record once and preserves all available images", async (t) => {
   const db = await database(t, "demo/fixtures.sql");
   const { rows } =
-    await db.query(`select d.catalog_no,p.id,p.active,p.name,p.category,v.price,v.grams,v.stock,i.url,d.image
+    await db.query(`select d.catalog_no,p.id,p.active,p.name,p.category,v.id as variant,v.price,v.grams,v.stock,i.url,d.image
     from products p join product_drafts d using(id) join product_variants v on v.product=p.id
     left join product_images i on i.product=p.id order by d.catalog_no`);
   assert.equal(rows.length, 20);
+  assert.equal(new Set(rows.map((r) => r.id)).size, 20);
+  assert.equal(new Set(rows.map((r) => r.variant)).size, 20);
   assert.equal((await db.query("select * from products")).rows.length, 20);
   assert.equal(rows.filter((r) => r.url).length, 18);
   assert.deepEqual(
@@ -43,6 +68,7 @@ test("demo maps each original record once and preserves all available images", a
   );
   rows.forEach((r, i) => {
     assert.equal(r.catalog_no, i + 1);
+    assert.equal(r.variant, r.id + "-" + r.grams);
     assert.equal(r.active, true);
     assert.equal(r.url, r.image);
     assert.equal(r.stock, 100);

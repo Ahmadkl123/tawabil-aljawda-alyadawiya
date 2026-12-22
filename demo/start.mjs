@@ -1,10 +1,14 @@
 import { randomBytes } from "node:crypto";
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
-import { spawnSync } from "node:child_process";
+import { spawn } from "node:child_process";
 import { createRequire } from "node:module";
+import { once } from "node:events";
+import { demoEntry } from "./entry.mjs";
 
 if (process.env.VERCEL || process.env.CI) throw Error("Local preview only");
-if (!existsSync(".next/BUILD_ID")) throw Error("Run npm run build first");
+const dev = process.argv[2] === "--dev";
+if (!dev && !existsSync(".next/BUILD_ID"))
+  throw Error("Run npm run build first");
 
 // The preview must remain isolated even in a checkout with a configured .env.local.
 const file = ".env.demo.local";
@@ -24,9 +28,19 @@ const password = readFileSync(file, "utf8").match(
 if (!password)
   throw Error("Set a private DEMO_ADMIN_PASSWORD in .env.demo.local");
 const cli = createRequire(import.meta.url).resolve("next/dist/bin/next");
-const preview = spawnSync(
+// Refuse to leave a different storefront silently serving the default port.
+const entry = demoEntry().listen(3000, "127.0.0.1");
+await once(entry, "listening");
+const preview = spawn(
   process.execPath,
-  [cli, "start", "--hostname", "127.0.0.1", "--port", "3001"],
+  [
+    cli,
+    ...(dev ? ["dev", "--webpack"] : ["start"]),
+    "--hostname",
+    "127.0.0.1",
+    "--port",
+    "3001",
+  ],
   {
     stdio: "inherit",
     env: {
@@ -41,4 +55,12 @@ const preview = spawnSync(
     },
   },
 );
-process.exitCode = preview.status ?? 1;
+for (const signal of ["SIGINT", "SIGTERM"]) {
+  process.once(signal, () => preview.kill(signal));
+}
+try {
+  const [code] = await once(preview, "exit");
+  process.exitCode = code ?? 1;
+} finally {
+  entry.close();
+}

@@ -9,8 +9,12 @@ React Hook Form, Zod and Supabase PostgreSQL, Auth and Storage.
 
 ### Isolated checkout demo
 
-Run `npm run build` then `npm run demo` to start the loopback-only preview on port 3001,
-even when the main site has Supabase credentials. The launcher sets the database
+Run `npm run build` then `npm run demo` to start the loopback-only preview.
+Both `npm run demo` and `npm run dev` reserve port 3000 and redirect local page
+visits to 127.0.0.1:3001. This keeps one cart and database even with Supabase
+credentials in the project. Reload tabs opened before the change. Look for
+the demonstration banner and 20 cards on the unfiltered catalog.
+The launcher sets the database
 URL and Supabase settings to empty values for the child process. Restarting
 resets the in-memory database. Use a private browser window for a fresh cart.
 
@@ -44,20 +48,20 @@ Use Node 22 LTS and npm. From the project root run
 
 ```sh
 npm ci
-npm run dev -- --hostname 127.0.0.1
+npm run dev
 ```
 
 Open [French](http://127.0.0.1:3000/fr) or [Arabic](http://127.0.0.1:3000/ar).
-Without a database URL, development uses PostgreSQL in memory through PGlite.
+Development uses PostgreSQL in memory through PGlite.
 Demo orders and edits disappear when the process restarts. The browser retains
 the cart, guest favorites, locale and recent products. Try coupon `DEMO10`.
 No real payments, messages or orders are sent.
 
-For the local admin preview, copy `.env.example` to `.env.local` and set
-`DEMO_ADMIN_PASSWORD` to a private value of at least 16 characters before
-starting. Sign in at `/fr/compte` as `admin@example.test`, then open
-`/fr/admin`. Demo sign-in is unavailable with a database URL or on Vercel.
-Registration and media uploads require Supabase.
+Use the same generated admin credentials as the demo above. For work that
+specifically needs the configured Supabase project, stop the local demo and
+use `npm run dev:supabase` on port 3002. Changes there affect the configured
+database. Registration and media uploads require Supabase. The production
+`npm start` command and publication checks are unchanged.
 
 ## Supabase configuration
 
