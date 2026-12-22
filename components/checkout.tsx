@@ -15,7 +15,7 @@ import {
   type Contact,
 } from "@/lib/model";
 import { place, quote } from "@/app/actions";
-import { useBag, change, basket, useShop } from "./state";
+import { useBag, change, basket, useShop, useStorage } from "./state";
 import { Art, Arrow } from "./ui";
 import { Counter, TestEntry } from "./products";
 type Quote = Awaited<ReturnType<typeof quote>>;
@@ -59,6 +59,7 @@ export function Cart({
     saved = useBag(),
     router = useRouter();
   const channel = useSearchParams().get("via");
+  const { temporary, ready: hydrated } = useStorage();
   const whatsappOnly =
     !!s.settings.whatsapp && checkout && channel === "whatsapp";
   // A direct purchase never replaces or clears the persisted basket or its coupon.
@@ -124,7 +125,15 @@ export function Cart({
   const zone = s.zones.find((z) => z.id === b.city);
   async function order(data: Contact, viaWhatsApp = false) {
     report("");
-    if (!ready || !zone || total == null || fee == null) return;
+    if (!ready || !zone || total == null || fee == null) {
+      report(
+        t(
+          "Vérifiez la ville et le total avant de confirmer.",
+          "تحقق من المدينة والمجموع قبل التأكيد.",
+        ),
+      );
+      return;
+    }
     try {
       if (viaWhatsApp && s.settings.whatsapp) {
         const latest = await quote(request);
@@ -226,6 +235,7 @@ export function Cart({
       {t("Ville de livraison", "مدينة التوصيل")}
       <select
         {...register("city")}
+        disabled={!hydrated}
         value={zone?.id ?? ""}
         onChange={(e) => city(e.target.value)}
         aria-invalid={!!errors.city}
@@ -306,9 +316,21 @@ export function Cart({
         </form>
       )}
       <div className="stack">
+        {temporary && (
+          <small role="status">
+            {t(
+              "Stockage limité. Votre panier risque de ne pas être conservé.",
+              "التخزين محدود. قد لا يتم حفظ سلتك.",
+            )}
+          </small>
+        )}
         {rows.map(({ p, v, qty }) => (
           <div className="line" key={v.id}>
-            <Art src={p.images[0]} className="photo" />
+            {p.images[0] ? (
+              <Art src={p.images[0]} className="photo" alt={p.name[l]} />
+            ) : (
+              <small>{t("Photo non disponible", "الصورة غير متوفرة")}</small>
+            )}
             <div className="grow">
               <strong>{p.name[l]}</strong>
               <TestEntry id={p.id} />
@@ -467,6 +489,19 @@ export function Cart({
         {error && <p role="alert">{error}</p>}
         {checkout ? (
           <>
+            {!zone && s.zones.length > 0 && (
+              <small>
+                {t(
+                  "Choisissez une ville pour confirmer la commande.",
+                  "اختر مدينة التوصيل لتأكيد الطلب.",
+                )}
+              </small>
+            )}
+            {zone && !invalid && result === undefined && (
+              <small role="status">
+                {t("Vérification du total…", "جارٍ التحقق من المجموع…")}
+              </small>
+            )}
             <button
               form="checkout"
               className="btn"

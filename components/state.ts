@@ -1,6 +1,7 @@
 "use client";
 import { create } from "zustand";
-import { persist } from "zustand/middleware";
+import { createJSONStorage, persist } from "zustand/middleware";
+import { z } from "zod";
 import { createContext, useContext } from "react";
 import {
   tr,
@@ -10,19 +11,60 @@ import {
   type Lang,
   type Product,
 } from "@/lib/model";
-type State = {
-  items: Record<string, number>;
-  likes: string[];
-  seen: string[];
-  city: string;
-  code: string;
-};
+const savedBag = z.object({
+  items: z.record(z.string(), z.int().positive()),
+  likes: z.array(z.string()),
+  seen: z.array(z.string()),
+  city: z.string(),
+  code: z.string(),
+});
+type State = z.infer<typeof savedBag>;
+export const useStorage = create(() => ({ ready: false, temporary: false }));
+
+// Accessing window.localStorage itself can throw. Keep Zustand usable even
+// when storage is denied or full, and try tab storage before memory only.
+function withStorage<T>(action: (storage: Storage) => T) {
+  if (!useStorage.getState().temporary) {
+    try {
+      return action(window.localStorage);
+    } catch {
+      useStorage.setState({ temporary: true });
+    }
+  }
+  try {
+    return action(window.sessionStorage);
+  } catch {
+    return null;
+  }
+}
 export const useBag = create<State>()(
   persist<State>(
     () => ({ items: {}, likes: [], seen: [], city: "", code: "" }),
-    { name: "jawda-cart-1", skipHydration: true },
+    {
+      name: "jawda-cart-1",
+      skipHydration: true,
+      storage: createJSONStorage(() => ({
+        getItem: (key) => withStorage((storage) => storage.getItem(key)),
+        setItem: (key, value) => {
+          withStorage((storage) => storage.setItem(key, value));
+        },
+        removeItem: (key) => {
+          withStorage((storage) => storage.removeItem(key));
+        },
+      })),
+      merge: (saved, current) => savedBag.safeParse(saved).data ?? current,
+    },
   ),
 );
+export function restoreBag(demo: boolean) {
+  const name = demo ? "jawda-demo-cart-1" : "jawda-cart-1";
+  if (useStorage.getState().ready && useBag.persist.getOptions().name === name)
+    return;
+  useBag.persist.setOptions({ name });
+  // Both browser storage adapters are synchronous.
+  void useBag.persist.rehydrate();
+  useStorage.setState({ ready: true });
+}
 export function change(id: string, n: number, limit: number, old?: string) {
   const items = { ...useBag.getState().items };
   if (old) delete items[old];

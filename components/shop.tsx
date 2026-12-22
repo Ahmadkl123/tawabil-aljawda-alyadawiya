@@ -1,5 +1,5 @@
 "use client";
-import { useState, useEffect } from "react";
+import { useState, useEffect, useLayoutEffect } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
@@ -13,7 +13,7 @@ import {
 } from "lucide-react";
 import { MotionConfig } from "framer-motion";
 import { tr, type Account, type Store, type Lang, statuses } from "@/lib/model";
-import { useBag, Context, type Panel, useShop } from "./state";
+import { restoreBag, useBag, Context, type Panel, useShop } from "./state";
 import { BusinessLinks } from "./business-links";
 import { Brand, Star, Modal, Support, Arrow } from "./ui";
 import { Home, Recipes, RecipePage, About } from "./home";
@@ -41,11 +41,9 @@ export default function Shop(props: Props) {
     const timer = setTimeout(() => notify(""), 2600);
     return () => clearTimeout(timer);
   }, [notice]);
-  useEffect(() => {
-    useBag.persist.setOptions({
-      name: props.s.demo ? "jawda-demo-cart-1" : "jawda-cart-1",
-    });
-    void useBag.persist.rehydrate();
+  // Choose the correct cart before the detail page records a recent visit.
+  useLayoutEffect(() => {
+    restoreBag(props.s.demo);
   }, [props.s.demo]);
   return (
     <MotionConfig reducedMotion="user">

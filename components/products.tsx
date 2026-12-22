@@ -1,6 +1,6 @@
 "use client";
 import Link from "next/link";
-import { useState, useEffect } from "react";
+import { useState, useEffect, useTransition } from "react";
 import {
   Heart,
   Eye,
@@ -19,7 +19,7 @@ import {
   formatKey,
   fields,
 } from "@/lib/model";
-import { useBag, useShop, change } from "./state";
+import { useBag, useShop, useStorage, change } from "./state";
 import { Art, Modal, Support } from "./ui";
 import { favorite, availableNow } from "@/app/actions";
 import { PurchaseButtons } from "./purchase-buttons";
@@ -55,14 +55,45 @@ function Price({ v }: { v: Variant }) {
     </span>
   );
 }
-function useBuyNow() {
-  const { url, t, open } = useShop();
+function usePurchase(p: Product, v: Variant | undefined, qty: number) {
+  const { url, t, open, notify, l } = useShop();
   const router = useRouter();
-  const [busy, wait] = useState(false);
+  const [busy, start] = useTransition();
+  const ready = useStorage((s) => s.ready);
+  const count = useBag((b) => (v ? (b.items[v.id] ?? 0) : 0));
   const [error, report] = useState("");
-  async function buy(v: Variant, qty: number) {
-    if (busy) return;
-    wait(true);
+  const unavailable = () => {
+    if (!ready) return t("Chargement du panier…", "جارٍ تحميل السلة…");
+    if (!p.active || !p.id)
+      return t("Produit non publié.", "هذا المنتج غير منشور.");
+    if (!v?.id || !(v.grams > 0))
+      return t("Format non disponible.", "الحجم غير متوفر.");
+    if (!(price(v) > 0))
+      return t("Prix à confirmer.", "السعر بانتظار التأكيد.");
+    if (!(v.stock >= qty))
+      return t(
+        "Stock insuffisant pour cette quantité.",
+        "المخزون غير كافٍ لهذه الكمية.",
+      );
+    return "";
+  };
+  const limit = (existing: number) => {
+    if (existing + qty > 99)
+      return t(
+        "Limite de 99 par format dans le panier.",
+        "الحد الأقصى 99 من كل حجم في السلة.",
+      );
+    if (v && existing + qty > v.stock)
+      return t(
+        "Stock insuffisant compte tenu du panier.",
+        "الكمية المطلوبة مع ما في السلة تتجاوز المخزون.",
+      );
+    return "";
+  };
+  const reason = unavailable();
+  const cartReason = reason || limit(count);
+  async function buy() {
+    if (!v || reason) return report(reason);
     report("");
     try {
       if (await availableNow(v.id, qty, price(v))) {
@@ -86,18 +117,14 @@ function useBuyNow() {
         t("Vérification impossible. Réessayez.", "تعذر التحقق. حاول مجدداً."),
       );
     }
-    wait(false);
   }
-  return { busy, error, buy };
-}
-
-function useAddToCart(p: Product) {
-  const { l, t, open, notify } = useShop();
-  return (v: Variant, qty: number) => {
-    const n = (useBag.getState().items[v.id] ?? 0) + qty;
-    if (!p.active || !v.grams || price(v) <= 0 || n > Math.min(99, v.stock))
-      return;
-    change(v.id, n, v.stock);
+  function add() {
+    if (!v || reason) return report(reason);
+    const existing = useBag.getState().items[v.id] ?? 0;
+    const issue = limit(existing);
+    if (issue) return report(issue);
+    report("");
+    change(v.id, existing + qty, v.stock);
     notify(
       [
         t("Ajouté au panier", "تمت الإضافة إلى السلة"),
@@ -106,6 +133,15 @@ function useAddToCart(p: Product) {
       ].join(" · "),
     );
     open("bag");
+  }
+  return {
+    busy,
+    ready,
+    buy: reason ? undefined : () => start(buy),
+    add: cartReason ? undefined : add,
+    message: busy
+      ? t("Vérification du prix et du stock…", "جارٍ التحقق من السعر والمخزون…")
+      : cartReason || error,
   };
 }
 
@@ -130,15 +166,13 @@ export function TestEntry({ id }: { id: string }) {
 
 function ProductCard({ p }: { p: Product }) {
   const { l, t, url, open } = useShop();
-  const add = useAddToCart(p);
   const [choice, choose] = useState("");
   const [zoom, enlarge] = useState(false);
   const v =
     p.variants.find((x) => x.id === choice) ??
     p.variants.find((x) => x.stock > 0) ??
     p.variants[0];
-  const items = useBag((b) => b.items);
-  const { busy, error, buy } = useBuyNow();
+  const { busy, ready, message, buy, add } = usePurchase(p, v, 1);
   const link = url("/produit/" + p.id + (v ? "?poids=" + v.grams : ""));
   const available = p.active && v && v.stock > 0 && v.grams > 0 && price(v) > 0;
   return (
@@ -177,7 +211,7 @@ function ProductCard({ p }: { p: Product }) {
         <button
           className="quick"
           aria-label={t("Aperçu", "عرض سريع")}
-          disabled={!v}
+          disabled={!ready || !v || busy}
           onClick={() =>
             open({
               ...p,
@@ -197,6 +231,7 @@ function ProductCard({ p }: { p: Product }) {
           <div className="card-variant">
             {p.variants.length > 1 ? (
               <select
+                disabled={!ready || busy}
                 value={v.id}
                 aria-label={t("Format de ", "حجم ") + p.name[l]}
                 onChange={(e) => choose(e.target.value)}
@@ -222,16 +257,8 @@ function ProductCard({ p }: { p: Product }) {
             {t("Prix sur demande", "السعر عند الطلب")}
           </span>
         )}
-        <PurchaseButtons
-          busy={busy}
-          buy={available ? () => buy(v, 1) : undefined}
-          add={
-            available && (items[v.id] ?? 0) < Math.min(v.stock, 99)
-              ? () => add(v, 1)
-              : undefined
-          }
-        />
-        {error && <small role="alert">{error}</small>}
+        <PurchaseButtons busy={busy} buy={buy} add={add} />
+        {message && <small role="status">{message}</small>}
       </div>
     </article>
   );
@@ -290,8 +317,6 @@ export function Detail({
   grams?: number;
 }) {
   const { l, t, url, s, open } = useShop();
-  const add = useAddToCart(p);
-  const direct = useBuyNow();
   const [image, select] = useState(0),
     [zoom, enlarge] = useState(false),
     [qty, set] = useState(1),
@@ -300,7 +325,7 @@ export function Detail({
     p.variants.find((x) => x.grams === selection) ??
     p.variants.find((x) => x.stock) ??
     p.variants[0];
-  const items = useBag((b) => b.items);
+  const direct = usePurchase(p, v, qty);
   useEffect(() => {
     if (!quick)
       useBag.setState((b) => ({
@@ -375,6 +400,7 @@ export function Detail({
             {p.variants.map((x) => (
               <button
                 className="pill"
+                disabled={!direct.ready || direct.busy}
                 key={x.id}
                 aria-pressed={x.id === v.id}
                 onClick={() => {
@@ -392,19 +418,19 @@ export function Detail({
           </div>
           <button
             className="btn"
-            disabled={qty + (items[v.id] ?? 0) > Math.min(v.stock, 99)}
-            onClick={() => add(v, qty)}
+            disabled={direct.busy || !direct.add}
+            onClick={direct.add}
           >
             {t("Ajouter au panier", "أضف إلى السلة")}
           </button>
           <button
             className="btn clay"
-            disabled={direct.busy || qty > Math.min(v.stock, 99)}
-            onClick={() => direct.buy(v, qty)}
+            disabled={direct.busy || !direct.buy}
+            onClick={direct.buy}
           >
             {t("Acheter maintenant", "اشتر الآن")}
           </button>
-          {direct.error && <p role="alert">{direct.error}</p>}
+          {direct.message && <p role="status">{direct.message}</p>}
           <Support
             message={
               t(
@@ -453,6 +479,7 @@ export function Catalog({
   query?: string;
 }) {
   const { s, t, l } = useShop();
+  const ready = useStorage((state) => state.ready);
   const [search, find] = useState(query),
     [cat, filter] = useState(category),
     [weightFilter, weigh] = useState(""),
@@ -498,7 +525,11 @@ export function Catalog({
     ),
   );
   const filters = (
-    <div className="stack" onChange={() => go(0)}>
+    <fieldset
+      disabled={!ready}
+      className="stack min-w-0"
+      onChange={() => go(0)}
+    >
       <label>
         {t("Collection", "المجموعة")}
         <select value={cat} onChange={(e) => filter(e.target.value)}>
@@ -576,7 +607,7 @@ export function Catalog({
       >
         {t("Réinitialiser", "إعادة ضبط")}
       </button>
-    </div>
+    </fieldset>
   );
   const title = t("Filtres", "تصفية");
   const matches = s.photos.filter(
@@ -595,6 +626,7 @@ export function Catalog({
         <h1>{t("Nos produits", "منتجاتنا")}</h1>
         <div className="grid sm:grid-cols-2 gap-4">
           <input
+            disabled={!ready}
             type="search"
             aria-label={t("Rechercher", "ابحث")}
             placeholder={t("Rechercher un produit", "ابحث عن منتج")}
@@ -602,6 +634,7 @@ export function Catalog({
             onChange={(e) => find(e.target.value)}
           />
           <select
+            disabled={!ready}
             aria-label={t("Collection", "المجموعة")}
             value={cat}
             onChange={(e) => filter(e.target.value)}
@@ -630,6 +663,7 @@ export function Catalog({
         <label className="flex gap-2 items-center grow">
           <Search />
           <input
+            disabled={!ready}
             type="search"
             aria-label={t("Rechercher", "ابحث")}
             placeholder={t("Rechercher un produit", "ابحث عن منتج")}
@@ -648,6 +682,7 @@ export function Catalog({
           {title}
         </button>
         <select
+          disabled={!ready}
           className="max-w-52"
           aria-label={t("Trier", "ترتيب")}
           value={sort}

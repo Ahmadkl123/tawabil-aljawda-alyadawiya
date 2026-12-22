@@ -1,5 +1,6 @@
 import "../style.css";
 import { notFound } from "next/navigation";
+export const metadata = { icons: { icon: "/images/jawda.webp" } };
 export default async function Root({
   children,
   params,

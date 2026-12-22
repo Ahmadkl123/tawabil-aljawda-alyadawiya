@@ -12,6 +12,9 @@ for (const lang of ["fr", "ar"])
         const card = page.locator("article");
         await expect(card.locator(".buy")).toBeDisabled();
         await expect(card.locator(".add")).toBeDisabled();
+        await expect(card.getByRole("status")).toContainText(
+          ar ? "المخزون" : "Stock insuffisant",
+        );
         await page.goto(base + "/produits?q=paprika");
         const buy = card.locator(".buy"),
           add = card.locator(".add");

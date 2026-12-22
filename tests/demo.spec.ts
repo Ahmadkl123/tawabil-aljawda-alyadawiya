@@ -53,6 +53,12 @@ for (const lang of ["fr", "ar"])
       "all 20 offers, checkout and WhatsApp " + lang + " " + width,
       async ({ page }, info) => {
         test.setTimeout(180000);
+        const failures: string[] = [];
+        page.on("pageerror", (e) => failures.push(e.message));
+        page.on("response", (r) => {
+          if (r.status() >= 400)
+            failures.push(r.status() + " " + new URL(r.url()).pathname);
+        });
         const ar = lang === "ar",
           url = "/" + lang + "/produits";
         await page.setViewportSize({ width, height: 900 });
@@ -129,6 +135,22 @@ for (const lang of ["fr", "ar"])
           );
           await card.locator(".add").click();
           await expect(drawer.locator(".line")).toHaveCount(i + 1);
+          const line = drawer.locator(".line").nth(i);
+          await expect(line).toContainText(name);
+          await expect(line).toContainText(mad + " DH");
+          await expect(line.locator(".counter")).toHaveText("1");
+          await expect(page.locator("header .count")).toHaveText(String(i + 1));
+          if (photo)
+            await expect(line.locator("img")).toHaveAttribute(
+              "src",
+              "/images/official/" + String(photo).padStart(2, "0") + ".webp",
+            );
+          else
+            await expect(line).toContainText(
+              ar ? "الصورة غير متوفرة" : "Photo non disponible",
+            );
+          const variant = await line.locator("select").inputValue();
+          expect(variant).toBeTruthy();
           await expect(
             drawer.locator(".line").nth(i).locator("option:checked"),
           ).toHaveText(amount);
@@ -140,6 +162,11 @@ for (const lang of ["fr", "ar"])
           );
           await card.locator(".buy").click();
           await expect(page.locator("#checkout")).toBeVisible();
+          const targetURL = new URL(page.url());
+          expect(targetURL.pathname).toBe("/" + lang + "/commande");
+          expect(targetURL.searchParams.get("achat")).toBe(variant);
+          expect(targetURL.searchParams.get("quantite")).toBe("1");
+          await expect(page.locator("main .line")).toContainText(mad + " DH");
           await expect(page.locator("main .line")).toHaveCount(1);
           await expect(page.locator("main .line")).toContainText(name);
           await expect(page.locator("main .line")).toContainText(amount);
@@ -180,6 +207,7 @@ for (const lang of ["fr", "ar"])
           );
         for (const total of [410, 25, 435])
           expect(draft).toContain(total + " DH");
+        expect(failures).toEqual([]);
       },
     );
   }
