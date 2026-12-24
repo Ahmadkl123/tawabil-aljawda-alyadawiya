@@ -37,7 +37,7 @@ export async function quote(input: unknown) {
   }>(
     `select sum(coalesce(v.sale,v.price)::bigint * i.qty)::float8 subtotal,
     bool_and(p.active and v.stock >= i.qty and coalesce(v.sale,v.price)=i.price) valid,
-    (select fee from delivery_zones where id=$2) fee,
+    (select fee from delivery_zones where id=$2 and active) fee,
     (select free_at from settings where id=1) threshold,
     (select percent from coupons where id=$3 and active) percent
     from jsonb_to_recordset($1::jsonb) i(id text, qty int, price int)
@@ -198,12 +198,9 @@ export async function favorite(id: string, add: boolean) {
 }
 export async function track(id: string) {
   if (!z.uuid().safeParse(id).success) return null;
-  return (
-    (
-      await query<{ status: keyof typeof import("@/lib/model").statuses }>(
-        "select status from orders where id=$1",
-        [id],
-      )
-    )[0]?.status ?? null
-  );
+  const [row] = await query<{
+    status: keyof typeof import("@/lib/model").statuses;
+    tracking: string;
+  }>("select status,tracking from orders where id=$1", [id]);
+  return row ?? null;
 }

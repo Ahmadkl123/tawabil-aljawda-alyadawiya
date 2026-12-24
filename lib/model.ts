@@ -78,7 +78,13 @@ export type Category = {
   image: string;
   position: number;
 };
-export type Zone = { id: string; name: Text; fee: number };
+export type Zone = {
+  id: string;
+  name: Text;
+  fee: number;
+  active: boolean;
+  eta?: Text;
+};
 export type Recipe = {
   id: string;
   name: Text;
@@ -133,10 +139,27 @@ export const statuses = {
   sent: ["Expédiée", "تم الشحن"],
   delivered: ["Livrée", "تم التسليم"],
   cancelled: ["Annulée", "ملغى"],
+  returned: ["Retournée", "مرتجعة"],
 } as const;
-export type Order = {
-  id: string;
+export const finalStatuses = ["delivered", "cancelled", "returned"] as const;
+// Times are shown in Morocco's only local zone.
+export function moment(value: string, l: Lang) {
+  const raw = value.trim().replace(" ", "T").replace(/\+00$/, "Z");
+  const date = new Date(/[Z]|[+-]\d{2}:?\d{2}$/.test(raw) ? raw : raw + "Z");
+  return Number.isNaN(date.getTime())
+    ? value
+    : new Intl.DateTimeFormat(l === "fr" ? "fr-MA" : "ar-MA", {
+        timeZone: "Africa/Casablanca",
+        dateStyle: "short",
+        timeStyle: "short",
+      }).format(date);
+}
+export type Tracked = {
   status: keyof typeof statuses;
+  tracking: string;
+};
+export type Order = Tracked & {
+  id: string;
   total: number;
   fee: number;
   discount: number;

@@ -3,7 +3,7 @@ import { useState } from "react";
 import Link from "next/link";
 import { useShop } from "./state";
 import { login, review, logout, track } from "@/app/actions";
-import { statuses, money, weight } from "@/lib/model";
+import { statuses, money, weight, moment } from "@/lib/model";
 import { Credentials, CustomerDetails } from "./profile";
 import { Grid } from "./products";
 export function AccountPage() {
@@ -30,7 +30,13 @@ export function AccountPage() {
           const v = await track(String(f.get("ref")).trim());
           update(
             v
-              ? t(statuses[v][0], statuses[v][1])
+              ? t(statuses[v.status][0], statuses[v.status][1]) +
+                  (v.tracking
+                    ? " · " +
+                      t("Suivi OzonExpress", "تتبع OzonExpress") +
+                      " : " +
+                      v.tracking
+                    : "")
               : t("Référence inconnue", "مرجع غير معروف"),
           );
         }}
@@ -45,10 +51,20 @@ export function AccountPage() {
       {user?.orders.map((o) => (
         <details key={o.id}>
           <summary>
-            {o.created_at.slice(0, 10)} · {money(o.total)} ·{" "}
+            {moment(o.created_at, l)} · {money(o.total)} ·{" "}
             {t(statuses[o.status][0], statuses[o.status][1])}
           </summary>
           <code className="break-all">{o.id}</code>
+          {o.tracking && (
+            <p>
+              {t("Suivi OzonExpress", "تتبع OzonExpress")} :{" "}
+              <bdi dir="ltr">{o.tracking}</bdi>
+            </p>
+          )}
+          <p>
+            {t("Paiement à la livraison", "الدفع عند الاستلام")} ·{" "}
+            {t("Ville", "المدينة")} : {o.shipping.city}
+          </p>
           {o.items.map((i) => (
             <p key={i.product + i.grams}>
               {i.quantity} × {i.name[l]} {weight(i.grams, l, i.name)}

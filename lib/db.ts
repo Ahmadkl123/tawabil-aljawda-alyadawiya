@@ -111,7 +111,10 @@ export const store = cache(
         "select * from categories order by position,id",
       ),
       query<Store["recipes"][number]>("select * from recipes order by id"),
-      query<Store["zones"][number]>("select * from delivery_zones order by id"),
+      query<Store["zones"][number]>(
+        "select * from delivery_zones where active or $1 order by id",
+        [admin],
+      ),
       query<{ data: Settings; free_at: number | null }>(
         "select * from settings",
       ),
@@ -149,7 +152,7 @@ export const store = cache(
 );
 export async function orders(owner?: string) {
   return query<Order>(
-    `select o.id,o.status,o.shipping,o.total,o.subtotal,o.fee,o.discount,o.created_at::text,
+    `select o.id,o.status,o.tracking,o.shipping,o.total,o.subtotal,o.fee,o.discount,o.created_at::text,
 (select jsonb_agg(i) from order_items i where i.order_id=o.id) items from orders o ${owner ? "where o.owner=$1" : ""} order by created_at desc`,
     owner ? [owner] : [],
   );

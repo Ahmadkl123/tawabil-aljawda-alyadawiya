@@ -12,7 +12,7 @@ import {
   Banknote,
 } from "lucide-react";
 import { MotionConfig } from "framer-motion";
-import { tr, type Account, type Store, type Lang, statuses } from "@/lib/model";
+import { tr, type Account, type Store, type Lang, type Tracked } from "@/lib/model";
 import { restoreBag, useBag, Context, type Panel, useShop } from "./state";
 import { BusinessLinks } from "./business-links";
 import { Brand, Star, Modal, Support, Arrow } from "./ui";
@@ -31,7 +31,7 @@ type Props = {
   query: string;
   grams?: number;
   direct?: { id: string; qty: number };
-  status: keyof typeof statuses | null;
+  status: Tracked | null;
 };
 export default function Shop(props: Props) {
   const [panel, open] = useState<Panel>(null);

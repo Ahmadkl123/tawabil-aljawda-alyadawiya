@@ -13,6 +13,7 @@ import {
   contact,
   statuses,
   type Contact,
+  type Tracked,
 } from "@/lib/model";
 import { place, quote } from "@/app/actions";
 import { useBag, change, basket, useShop, useStorage } from "./state";
@@ -290,6 +291,14 @@ export function Cart({
         ))}
       </select>
       {errors.city && <small>{t("Ville requise", "المدينة مطلوبة")}</small>}
+      {s.zones
+        .find((z) => z.id === b.city)
+        ?.eta?.[l] && (
+        <small>
+          {t("Délai estimé : ", "المدة المتوقعة: ") +
+            s.zones.find((z) => z.id === b.city)!.eta![l]}
+        </small>
+      )}
     </label>
   );
   return (
@@ -635,7 +644,7 @@ export function Confirmation({
   status,
 }: {
   id: string;
-  status: keyof typeof statuses;
+  status: Tracked;
 }) {
   const { t } = useShop();
   return (
@@ -643,7 +652,15 @@ export function Confirmation({
       <CheckCircle2 size={52} />
       <h1>{t("Commande enregistrée", "تم تسجيل الطلب")}</h1>
       <code className="break-all">{id}</code>
-      <p>{t(statuses[status][0], statuses[status][1])}</p>
+      <p>
+        {t(statuses[status.status][0], statuses[status.status][1])}
+      </p>
+      {status.tracking && (
+        <p>
+          {t("Suivi OzonExpress", "تتبع OzonExpress")} :{" "}
+          <bdi dir="ltr">{status.tracking}</bdi>
+        </p>
+      )}
       <p>
         {t(
           "Gardez cette référence pour suivre votre commande dans Mon compte.",

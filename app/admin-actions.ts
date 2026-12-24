@@ -160,12 +160,18 @@ export async function save(
       }
       case "delivery_zones": {
         const v = z
-          .object({ id: slug, name: bilingual, fee: z.int().nonnegative() })
+          .object({
+            id: slug,
+            name: bilingual,
+            fee: z.int().nonnegative(),
+            active: z.boolean().default(true),
+            eta: bilingual.optional(),
+          })
           .parse(input);
         await write(
-          "insert into delivery_zones values($1,$2,$3)",
-          "update delivery_zones set name=$2,fee=$3 where id=$1",
-          [v.id, json(v.name), v.fee],
+          "insert into delivery_zones(id,name,fee,active,eta) values($1,$2,$3,$4,$5)",
+          "update delivery_zones set name=$2,fee=$3,active=$4,eta=$5 where id=$1",
+          [v.id, json(v.name), v.fee, v.active, json(v.eta ?? {})],
         );
         break;
       }
@@ -276,6 +282,23 @@ export async function setStatus(id: string, status: string) {
   if (!Object.hasOwn(statuses, status)) return false;
   try {
     await query("select update_status($1,$2)", [z.uuid().parse(id), status]);
+    return refresh();
+  } catch {
+    return false;
+  }
+}
+// OzonExpress tracking numbers are typed manually by staff only.
+export async function setTracking(id: string, value: string) {
+  await staff();
+  try {
+    await query("select set_tracking($1,$2)", [
+      z.uuid().parse(id),
+      z
+        .string()
+        .trim()
+        .regex(/^[A-Za-z0-9._/-]{0,64}$/)
+        .parse(value),
+    ]);
     return refresh();
   } catch {
     return false;

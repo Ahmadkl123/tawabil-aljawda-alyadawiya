@@ -32,6 +32,8 @@ from product_drafts where catalog_no=1;
 insert into product_images select 'cumin', image, 0 from product_drafts where catalog_no=1;
 insert into product_variants values ('cumin-100','cumin',100,1500,null,100);
 insert into delivery_zones values ('rabat','{"fr":"Rabat","ar":"الرباط"}',2000),('casablanca','{"fr":"Casablanca","ar":"الدار البيضاء"}',2500);
+-- Isolated delivery estimates for local preview only.
+update delivery_zones set eta='{"fr":"24–48 h","ar":"24–48 ساعة"}';
 insert into coupons values('DEMO10',10,true);
 update settings set free_at=30000;
 insert into recipes values ('couscous-legumes','{"fr":"Couscous aux sept légumes","ar":"كسكس بسبع خضر"}','collections:3',60,

@@ -55,6 +55,8 @@ insert into delivery_zones values
   ('agadir', '{"fr":"Agadir","ar":"أكادير"}', 4500),
   ('oujda', '{"fr":"Oujda","ar":"وجدة"}', 4500),
   ('other', '{"fr":"Autres villes du Maroc","ar":"مدن مغربية أخرى"}', 4000);
+-- Demonstration delivery estimates only; hosted zones stay empty until approved.
+update delivery_zones set eta='{"fr":"24–48 h","ar":"24–48 ساعة"}';
 insert into coupons values('DEMO10',10,true);
 update settings set free_at=50000;
 insert into recipes values ('couscous-legumes','{"fr":"Couscous aux sept légumes","ar":"كسكس بسبع خضر"}','collections:3',60,

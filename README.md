@@ -31,8 +31,15 @@ For staff testing, [sign in locally](http://127.0.0.1:3001/fr/compte)
 as `admin@example.test` with the generated password in the ignored
 `.env.demo.local` file. Open [Administration](http://127.0.0.1:3001/fr/admin).
 Use **Produits → Modifier** for weight, price, stock and **Actif**, and
-**Livraison → Modifier** for city fees. **Commandes** and **Vue générale**
-check for new orders every three seconds while visible.
+**Livraison → Ajouter / Modifier / Supprimer** for delivery cities: bilingual
+name, fee, estimated delivery time and activation. A deactivated city stays
+stored for past orders but disappears from checkout and quotes. **Commandes**
+and **Vue générale** check for new orders every three seconds while visible.
+Each order row shows the Casablanca date and time, contact, city, address,
+items, subtotal, delivery fee, discount, total and payment method. Staff set
+statuses manually, including **Retournée** which restores stock once, and type
+the OzonExpress tracking number by hand; no carrier API is called. Customers
+see the status and tracking number in their account and reference lookup.
 
 The product editor saves the selling unit (g, ml or piece) and pack count
 on the bilingual product label. Each variant size is the amount per piece,
@@ -68,7 +75,12 @@ database. Registration and media uploads require Supabase. The production
 Use a dedicated project. Inspect existing tables before running migrations.
 Apply only pending files in [supabase/migrations](supabase/migrations) once in
 filename order using a linked Supabase CLI. The cooperative project already
-has the store, contact, reserved-variant, photo draft and bilingual catalog migrations. The backend migration creates a restricted role named
+has the store, contact, reserved-variant, photo draft, bilingual catalog and
+customer address migrations. The local delivery/tracking migration that adds
+`delivery_zones.active`, `delivery_zones.eta`, `orders.tracking`, the
+`returned` status and the restricted `set_tracking` function is still pending
+hosted application with the owner before those screens serve real data. The
+backend migration creates a restricted role named
 `jawda_backend`. For a new installation, provision a unique password and enable
 LOGIN for this role separately. Keep the password out of SQL files, shell
 history, logs and source control. The connection uses the [Supabase root CA](https://supabase-downloads.s3-ap-southeast-1.amazonaws.com/prod/ssl/prod-ca-2021.crt)
@@ -104,7 +116,8 @@ authenticated user and the database role on each admin action. The public
 See the [content and launch checklist](docs/launch.md) and
 [import template](docs/import-example.json) before accepting real orders.
 Configure cities and fees before testing checkout. Amounts in PostgreSQL and
-imports are MAD centimes. Order references expose only the current status.
+imports are MAD centimes. Order references expose only the current status and,
+once staff save it, the OzonExpress tracking number.
 
 ## Official photos and business settings
 

@@ -133,6 +133,72 @@ test("all demo shipping rates, threshold after discount, and cancellation", asyn
   );
 });
 
+test("deactivated cities are unbuyable and returned orders restock once with manual tracking", async (t) => {
+  const db = await database(t, "tests/regression.sql");
+  const one = async (sql, args) => (await db.query(sql, args)).rows[0];
+  const stock = async () =>
+    (await one("select stock from product_variants where id='cumin-100'"))
+      .stock;
+  const buy = (city, total, id = crypto.randomUUID()) =>
+    one(
+      `select checkout($1,null,$2,$3,'',$4) as ref`,
+      [
+        id,
+        JSON.stringify({ city, phone: "0600000000", name: "Tracking test" }),
+        JSON.stringify([{ id: "cumin-100", qty: 1 }]),
+        total,
+      ],
+    );
+  // A deactivated city disappears from selling even though its zone row stays.
+  await db.exec("update delivery_zones set active=false where id='rabat'");
+  await assert.rejects(buy("rabat", 3500), /no rows/);
+  await db.exec("update delivery_zones set active=true where id='rabat'");
+  const order = await buy("rabat", 3500);
+  assert.equal(await stock(), 99);
+  // Staff type the carrier reference manually; empty input clears it.
+  await db.query("select set_tracking($1,$2)", [order.ref, "OZ-12345/6"]);
+  assert.equal(
+    (await one("select tracking,status from orders where id=$1", [
+      order.ref,
+    ])).tracking,
+    "OZ-12345/6",
+  );
+  await assert.rejects(
+    db.query("select set_tracking($1,$2)", [order.ref, "bad value!"]),
+    /invalid tracking/,
+  );
+  await db.query("select set_tracking($1,$2)", [order.ref, ""]);
+  assert.equal(
+    (await one("select tracking from orders where id=$1", [order.ref]))
+      .tracking,
+    "",
+  );
+  await db.query("select set_tracking($1,$2)", [order.ref, "OZ-7"]);
+  // A returned parcel closes the order and restores inventory exactly once.
+  await db.query("select update_status($1,'sent')", [order.ref]);
+  await db.query("select update_status($1,'returned')", [order.ref]);
+  await db.query("select update_status($1,'returned')", [order.ref]);
+  await assert.rejects(
+    db.query("select update_status($1,'delivered')", [order.ref]),
+    /closed/,
+  );
+  assert.equal(await stock(), 100);
+  assert.equal(
+    (await one("select status,tracking from orders where id=$1", [
+      order.ref,
+    ])).status,
+    "returned",
+  );
+  for (const role of ["anon", "authenticated"]) {
+    await db.exec("set role " + role);
+    await assert.rejects(
+      one("select set_tracking($1,'no')", [order.ref]),
+      /permission denied/,
+    );
+    await db.exec("reset role");
+  }
+});
+
 test("the shop upload policy admits staff only and respects profile isolation", async (t) => {
   const db = await database(t, "demo/fixtures.sql");
   // Model Supabase's authenticated role and request identity only in PGlite.

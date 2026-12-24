@@ -1,4 +1,4 @@
-import { test, expect } from "@playwright/test";
+import { test, expect, type Page } from "@playwright/test";
 test("signed-in order, fulfillment, CSV and verified review moderation", async ({
   page,
 }) => {
@@ -108,4 +108,96 @@ test("signed-in order, fulfillment, CSV and verified review moderation", async (
   await expect(page.getByText("Masquer")).toBeVisible();
   await page.goto("/ar");
   await expect(page.getByText(/Texte temporaire/)).toBeVisible();
+});
+
+async function login(page: Page) {
+  await page.goto("/fr/compte");
+  await page.locator("input[name=email]").first().fill("admin@example.test");
+  await page
+    .locator("input[name=password]")
+    .fill(process.env.DEMO_ADMIN_PASSWORD!);
+  await page.getByRole("button", { name: "Connexion" }).click();
+  await expect(page.getByText("Administration", { exact: true })).toBeVisible();
+}
+
+test("manual OzonExpress tracking, returned order and account visibility", async ({
+  page,
+}) => {
+  await login(page);
+  await page.goto("/fr/produits?q=cumin");
+  await page.locator("article .buy").click();
+  await page.getByLabel("Ville de livraison").selectOption("casablanca");
+  await page.getByLabel("Nom complet").fill("Test Retour");
+  await page.getByLabel("Téléphone").fill("0600000001");
+  await page.getByLabel("Adresse de livraison").fill("Adresse retour");
+  await page.getByRole("button", { name: "Confirmer la commande" }).click();
+  await expect(
+    page.getByRole("heading", { name: "Commande enregistrée" }),
+  ).toBeVisible();
+  await page.goto("/fr/admin");
+  await page.getByRole("button", { name: "Commandes" }).click();
+  const order = page.locator("details").filter({ hasText: "Test Retour" });
+  await order.locator("summary").click();
+  await order.getByLabel("Suivi OzonExpress").fill("OZ-TEST-7");
+  await order.getByRole("button", { name: "Enregistrer le suivi" }).click();
+  await expect(order).toContainText("OZ-TEST-7");
+  await order.getByRole("button", { name: "Confirmer la commande" }).click();
+  await expect(order.locator("summary")).toContainText("Confirmée");
+  await order.getByLabel("État de la commande").selectOption("returned");
+  page.once("dialog", (dialog) => dialog.accept());
+  await order.getByRole("button", { name: "Valider" }).click();
+  await expect(order.locator("summary")).toContainText("Retournée");
+  await page.goto("/fr/compte");
+  await page.getByRole("button", { name: "Mes commandes" }).click();
+  const mine = page.locator("details").filter({ hasText: "OZ-TEST-7" });
+  await mine.locator("summary").click();
+  await expect(mine.locator("summary")).toContainText("Retournée");
+  await expect(mine).toContainText("Suivi OzonExpress");
+  await expect(mine).toContainText("Paiement à la livraison");
+});
+
+test("delivery city management with fee, delay and activation", async ({
+  page,
+}) => {
+  await login(page);
+  await page.goto("/fr/admin");
+  await page.getByRole("button", { name: "Livraison", exact: true }).click();
+  await page.getByRole("button", { name: "Ajouter" }).click();
+  const modal = page.getByRole("dialog");
+  await modal.locator("[name=id]").fill("essaouira");
+  await modal.locator("[name=namefr]").fill("Essaouira");
+  await modal.locator("[name=namear]").fill("الصويرة");
+  await modal.locator("[name=fee]").fill("42");
+  await modal.locator("[name=etafr]").fill("2 jours");
+  await modal.locator("[name=etaar]").fill("يومان");
+  await modal.getByRole("button", { name: "Enregistrer" }).click();
+  await expect(modal).toHaveCount(0);
+  const row = page.locator(".panel .line").filter({ hasText: "Essaouira" });
+  await expect(row).toContainText("42 DH");
+  await expect(row).toContainText("2 jours");
+  const shop = await page.context().newPage();
+  await shop.goto("/fr/produits?q=cumin");
+  await shop.locator("article .add").click();
+  await shop.goto("/fr/panier");
+  await shop.getByLabel("Ville de livraison").selectOption("essaouira");
+  await expect(shop.locator("main")).toContainText("2 jours");
+  await expect(shop.locator("main strong.between").last()).toContainText(
+    "57 DH",
+  );
+  await row.getByLabel("Modifier").click();
+  await modal.locator("[name=active]").uncheck();
+  await modal.getByRole("button", { name: "Enregistrer" }).click();
+  await expect(modal).toHaveCount(0);
+  await shop.goto("/fr/panier");
+  await expect(shop.locator('option[value="essaouira"]')).toHaveCount(0);
+  await row.getByLabel("Modifier").click();
+  await modal.locator("[name=active]").check();
+  await modal.getByRole("button", { name: "Enregistrer" }).click();
+  await expect(modal).toHaveCount(0);
+  page.once("dialog", (dialog) => dialog.accept());
+  await row.getByLabel("Supprimer").click();
+  await expect(page.locator(".panel .line").filter({ hasText: "Essaouira" })).toHaveCount(0);
+  await shop.goto("/fr/panier");
+  await expect(shop.locator('option[value="essaouira"]')).toHaveCount(0);
+  await shop.close();
 });

@@ -156,7 +156,11 @@ export function Editor({
   );
   const active = (
     <label>
-      <input type="checkbox" name="active" defaultChecked={e.active} />{" "}
+      <input
+        type="checkbox"
+        name="active"
+        defaultChecked={section === "products" ? e.active : e.active ?? true}
+      />{" "}
       {t("Actif", "مفعّل")}
     </label>
   );
@@ -218,6 +222,7 @@ export function Editor({
               }
             : {
                 ...common,
+                eta: optional("eta"),
                 position: +val("position"),
                 fee: cents("fee"),
                 percent: +val("percent"),
@@ -428,17 +433,27 @@ export function Editor({
         </>
       )}
       {section === "delivery_zones" && (
-        <label>
-          {t("Frais DH", "التكلفة بالدرهم")}
-          <input
-            name="fee"
-            type="number"
-            min={0}
-            step=".01"
-            required
-            defaultValue={(e.fee ?? 0) / 100}
-          />
-        </label>
+        <>
+          <label>
+            {t("Frais DH", "التكلفة بالدرهم")}
+            <input
+              name="fee"
+              type="number"
+              min={0}
+              step=".01"
+              required
+              defaultValue={(e.fee ?? 0) / 100}
+            />
+          </label>
+          {pair("eta", t("Délai estimé", "مدة التوصيل"), e.eta)}
+          {active}
+          <p>
+            {t(
+              "Une ville inactive n’apparaît plus à la commande.",
+              "المدينة غير المفعّلة لا تظهر عند الطلب.",
+            )}
+          </p>
+        </>
       )}
       {section === "categories" && (
         <label>

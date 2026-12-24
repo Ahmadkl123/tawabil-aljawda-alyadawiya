@@ -27,12 +27,15 @@ import {
   statuses,
   money,
   weight,
+  moment,
+  finalStatuses,
   type Lang,
   type Order,
   tr,
 } from "@/lib/model";
 import {
   setStatus,
+  setTracking,
   erase,
   save,
   notes,
@@ -61,6 +64,151 @@ const icons = {
   instagram: Camera,
 };
 type Props = { l: Lang; data: AdminData };
+function statusList(l: Lang) {
+  const t = tr(l),
+    label = (k: keyof typeof statuses) => t(statuses[k][0], statuses[k][1]),
+    options = Object.keys(statuses).map((k) => (
+      <option key={k} value={k}>
+        {label(k as keyof typeof statuses)}
+      </option>
+    ));
+  return { t, label, options };
+}
+// Server refreshes must never leave a stale select behind after an edit.
+function OrderRow({
+  l,
+  o,
+  fail,
+}: {
+  l: Lang;
+  o: Order;
+  fail: (v: boolean) => void;
+}) {
+  const { t, label, options } = statusList(l);
+  const [status, pick] = useState(o.status),
+    [tracking, edit] = useState(o.tracking),
+    [busy, wait] = useState(false);
+  // Lock controls from the stored status: picking a final state must keep the
+  // validation button clickable until that status is actually saved.
+  const locked = finalStatuses.includes(o.status as never);
+  const confirmFinal = () =>
+    confirm(
+      t(
+        "Ce statut est définitif. Continuer ?",
+        "هذه الحالة نهائية. هل تريد المتابعة؟",
+      ),
+    );
+  async function apply(next: keyof typeof statuses) {
+    if (
+      ["cancelled", "delivered", "returned"].includes(next) &&
+      !confirmFinal()
+    )
+      return;
+    wait(true);
+    const ok = await setStatus(o.id, next);
+    wait(false);
+    fail(!ok);
+    pick(ok ? next : o.status);
+  }
+  return (
+    <details>
+      <summary>
+        {moment(o.created_at, l)} · {o.shipping.name} · {money(o.total)} ·{" "}
+        {label(o.status)}
+      </summary>
+      <p className="break-all">{o.id}</p>
+      <p>
+        {o.shipping.phone} · {o.shipping.email} · {o.shipping.address},{" "}
+        {o.shipping.postalCode} {o.shipping.city}
+      </p>
+      <p>{o.shipping.notes}</p>
+      {o.items.map((i) => (
+        <div className="between" key={i.product + i.grams}>
+          {i.quantity} × {i.name[l]} {weight(i.grams, l, i.name)}{" "}
+          <span>{money(i.price * i.quantity)}</span>
+        </div>
+      ))}
+      <p>
+        {t("Sous-total", "المجموع الفرعي")} {money(o.subtotal)} ·{" "}
+        {t("Livraison", "التوصيل")} {money(o.fee)} ·{" "}
+        {t("Remise", "الخصم")} {money(o.discount)} ·{" "}
+        {t("Total", "الإجمالي")} {money(o.total)}
+      </p>
+      <p>
+        {t("Paiement à la livraison", "الدفع عند الاستلام")}
+        {o.tracking &&
+          " · " + t("Suivi OzonExpress", "تتبع OzonExpress") + " : " + o.tracking}
+      </p>
+      <div className="flex gap-2 mt-4">
+        <select
+          name="status"
+          aria-label={t("État de la commande", "حالة الطلب")}
+          value={status}
+          disabled={locked || busy}
+          onChange={(e) => pick(e.target.value as keyof typeof statuses)}
+        >
+          {options}
+        </select>
+        <button
+          type="button"
+          disabled={locked || busy}
+          className="btn"
+          onClick={() => void apply(status)}
+        >
+          {t("Valider", "تأكيد")}
+        </button>
+        <button
+          type="button"
+          disabled={o.status !== "pending" || busy}
+          className="btn"
+          onClick={() => void apply("confirmed")}
+        >
+          {t("Confirmer la commande", "تأكيد الطلب")}
+        </button>
+        <button
+          type="button"
+          disabled={locked || busy}
+          className="pill"
+          onClick={() =>
+            confirm(
+              t(
+                "Annuler cette commande et remettre le stock ?",
+                "إلغاء هذا الطلب وإرجاع المخزون؟",
+              ),
+            ) && void apply("cancelled")
+          }
+        >
+          {t("Annuler la commande", "إلغاء الطلب")}
+        </button>
+      </div>
+      <div className="flex gap-2 mt-2">
+        <input
+          name="tracking"
+          aria-label={t("Suivi OzonExpress", "تتبع OzonExpress")}
+          dir="ltr"
+          maxLength={64}
+          value={tracking}
+          placeholder="OZ…"
+          onChange={(e) => edit(e.target.value.trim())}
+        />
+        <button
+          type="button"
+          disabled={locked || busy}
+          className="btn"
+          onClick={async () => {
+            wait(true);
+            const ok = await setTracking(o.id, tracking);
+            wait(false);
+            fail(!ok);
+            edit(ok ? tracking : o.tracking);
+          }}
+        >
+          {t("Enregistrer le suivi", "حفظ رقم التتبع")}
+        </button>
+      </div>
+    </details>
+  );
+}
 function Orders({
   l,
   data,
@@ -81,13 +229,7 @@ function Orders({
         .toLowerCase()
         .includes(q.toLowerCase()),
   );
-  const t = tr(l),
-    label = (k: keyof typeof statuses) => t(statuses[k][0], statuses[k][1]);
-  const options = Object.keys(statuses).map((k) => (
-    <option key={k} value={k}>
-      {label(k as keyof typeof statuses)}
-    </option>
-  ));
+  const { t, label, options } = statusList(l);
   function download() {
     const rows = [
       [
@@ -99,12 +241,17 @@ function Orders({
         t("Adresse", "العنوان"),
         t("Code postal", "الرمز البريدي"),
         t("Produits", "المنتجات"),
+        t("Sous-total", "المجموع الفرعي"),
+        t("Livraison", "التوصيل"),
+        t("Remise", "الخصم"),
         "DH",
+        t("Paiement", "الدفع"),
         t("État", "الحالة"),
+        t("Suivi OzonExpress", "تتبع OzonExpress"),
       ],
       ...list.map((o) => [
         o.id,
-        o.created_at,
+        moment(o.created_at, "fr"),
         o.shipping.name,
         o.shipping.phone,
         o.shipping.city,
@@ -116,8 +263,13 @@ function Orders({
               i.quantity + " x " + i.name[l] + " " + weight(i.grams, l, i.name),
           )
           .join(", "),
+        String(o.subtotal / 100),
+        String(o.fee / 100),
+        String(o.discount / 100),
         String(o.total / 100),
+        t("Paiement à la livraison", "الدفع عند الاستلام"),
         label(o.status),
+        o.tracking,
       ]),
     ];
     const csv = rows
@@ -175,60 +327,7 @@ function Orders({
       )}
       {!list.length && <p>{t("Aucune commande", "لا توجد طلبات")}</p>}
       {list.map((o) => (
-        <details key={o.id}>
-          <summary>
-            {o.created_at.slice(0, 10)} · {o.shipping.name} · {money(o.total)} ·{" "}
-            {label(o.status)}
-          </summary>
-          <p className="break-all">{o.id}</p>
-          <p>
-            {o.shipping.phone} · {o.shipping.email} · {o.shipping.address},{" "}
-            {o.shipping.postalCode} {o.shipping.city}
-          </p>
-          <p>{o.shipping.notes}</p>
-          {o.items.map((i) => (
-            <div className="between" key={i.product + i.grams}>
-              {i.quantity} × {i.name[l]} {weight(i.grams, l, i.name)}{" "}
-              <span>{money(i.price * i.quantity)}</span>
-            </div>
-          ))}
-          <p>
-            {t("Livraison", "التوصيل")} {money(o.fee)} · {t("Remise", "الخصم")}{" "}
-            {money(o.discount)}
-          </p>
-          <form
-            className="flex gap-2 mt-4"
-            action={async (f) => {
-              const status = String(f.get("status"));
-              if (
-                ["cancelled", "delivered"].includes(status) &&
-                !confirm(
-                  t(
-                    "Ce statut est définitif. Continuer ?",
-                    "هذه الحالة نهائية. هل تريد المتابعة؟",
-                  ),
-                )
-              )
-                return;
-              fail(!(await setStatus(o.id, status)));
-            }}
-          >
-            <select
-              aria-label={t("État de la commande", "حالة الطلب")}
-              defaultValue={o.status}
-              name="status"
-              disabled={["delivered", "cancelled"].includes(o.status)}
-            >
-              {options}
-            </select>
-            <button
-              disabled={["delivered", "cancelled"].includes(o.status)}
-              className="btn"
-            >
-              {t("Valider", "تأكيد")}
-            </button>
-          </form>
-        </details>
+        <OrderRow key={o.id} l={l} o={o} fail={fail} />
       ))}
     </div>
   );
@@ -604,6 +703,7 @@ export default function Dashboard({ data, l }: Props) {
                           )
                           .join(" / ")}
                         {e.fee != null && money(e.fee)}
+                        {e.eta?.[l] && " · " + e.eta[l]}
                         {e.percent && e.percent + "%"}
                         {e.active === false && t(" · Inactif", " · غير مفعل")}
                       </p>

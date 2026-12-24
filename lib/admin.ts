@@ -51,6 +51,7 @@ export type Entry = {
   percent?: number;
   active?: boolean;
   fee?: number;
+  eta?: Text;
   url?: string;
   ingredients?: Text;
   steps?: Text;
