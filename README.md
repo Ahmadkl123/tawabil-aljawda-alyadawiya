@@ -76,11 +76,13 @@ Use a dedicated project. Inspect existing tables before running migrations.
 Apply only pending files in [supabase/migrations](supabase/migrations) once in
 filename order using a linked Supabase CLI. The cooperative project already
 has the store, contact, reserved-variant, photo draft, bilingual catalog and
-customer address migrations. The local delivery/tracking migration that adds
-`delivery_zones.active`, `delivery_zones.eta`, `orders.tracking`, the
-`returned` status and the restricted `set_tracking` function is still pending
-hosted application with the owner before those screens serve real data. The
-backend migration creates a restricted role named
+customer address migrations, plus the owner-applied delivery/tracking
+migration adding `delivery_zones.active`, `delivery_zones.eta`,
+`orders.tracking`, the `returned` status and the restricted `set_tracking`
+function. The application role cannot read `supabase_migrations`, so if that
+history table lacks `20261223120000` after the manual SQL editor run, insert
+that single version row with `on conflict do nothing` instead of re-running the
+file. The backend migration creates a restricted role named
 `jawda_backend`. For a new installation, provision a unique password and enable
 LOGIN for this role separately. Keep the password out of SQL files, shell
 history, logs and source control. The connection uses the [Supabase root CA](https://supabase-downloads.s3-ap-southeast-1.amazonaws.com/prod/ssl/prod-ca-2021.crt)
