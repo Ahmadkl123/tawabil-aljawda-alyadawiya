@@ -3,7 +3,11 @@ const config: NextConfig = {
   devIndicators: false,
   poweredByHeader: false,
   outputFileTracingIncludes: {
-    "/*": ["./supabase/prod-ca-2021.crt", "./public/images/official/*.webp"],
+    "/*": [
+      "./supabase/prod-ca-2021.crt",
+      "./public/images/official/*.webp",
+      "./public/images/products/*.webp",
+    ],
   },
   serverExternalPackages: ["@electric-sql/pglite", "postgres"],
   experimental: { serverActions: { bodySizeLimit: "9mb" } },

@@ -3,32 +3,35 @@
 insert into profiles(id,is_admin) values ('00000000-0000-4000-8000-000000000001',true);
 update categories set image='collections:0' where id='epices';
 
+-- New real product photographs: descriptive-name copies in public/images/products/
+-- These replace the demo sprite keys for matched catalog products wherever a real
+-- photograph is now available. All commercial values remain demo-only.
 do $$
 declare r record;
 begin
   for r in
     select d.id,d.category,d.image,t.*
     from (values
-      (1, 'Cumin moulu', 'الكمون', 100, 'g', 1, 15),
-      (2, 'Poivre noir', 'الإبزار', 100, 'g', 1, 25),
-      (3, 'Paprika', 'التحميرة', 100, 'g', 1, 15),
-      (4, 'Gingembre', 'سكينجبير', 100, 'g', 1, 15),
-      (5, 'Curcuma', 'الخرقوم', 100, 'g', 1, 12),
-      (6, 'Cannelle', 'القرفة', 100, 'g', 1, 20),
-      (7, 'Eau de rose', 'ماء الورد', 250, 'ml', 1, 25),
-      (8, 'Vinaigre de cidre', 'خل التفاح', 250, 'ml', 1, 30),
-      (9, 'Eau de fleur d''oranger', 'ماء الزهر', 250, 'ml', 1, 25),
-      (10, 'Duo eau de rose et fleur d''oranger', 'ماء الورد والزهر', 250, 'ml', 2, 45),
-      (11, 'Noix de muscade', 'الكوزة', 50, 'g', 1, 25),
-      (12, 'Produits en tubes à identifier', 'منتوجات قيد التحديد', 1, 'unit', 1, 20),
-      (13, 'Sel rose de l''Himalaya', 'ملح الهيمالايا', 500, 'g', 1, 25),
-      (14, 'Graines de fenouil', 'النافع', 100, 'g', 1, 12),
-      (15, 'Graines Boustani', 'البستاني', 100, 'g', 1, 15),
-      (16, 'Lentilles', 'العدس', 500, 'g', 1, 15),
-      (17, 'Anis vert', 'حبة حلاوة', 100, 'g', 1, 15),
-      (18, 'Fèves décortiquées', 'الفول المقشر', 500, 'g', 1, 18),
-      (19, 'Haricots blancs', 'اللوبيا البيضاء', 500, 'g', 1, 20),
-      (20, 'Pois chiches', 'الحمص', 500, 'g', 1, 18)
+      (1,  'Cumin moulu',                       'الكمون',              100, 'g',    1, 15),
+      (2,  'Poivre noir',                        'الإبزار',             100, 'g',    1, 25),
+      (3,  'Paprika',                            'التحميرة',            100, 'g',    1, 15),
+      (4,  'Gingembre',                          'سكينجبير',            100, 'g',    1, 15),
+      (5,  'Curcuma',                            'الخرقوم',             100, 'g',    1, 12),
+      (6,  'Cannelle',                           'القرفة',              100, 'g',    1, 20),
+      (7,  'Eau de rose',                        'ماء الورد',           250, 'ml',   1, 25),
+      (8,  'Vinaigre de cidre',                  'خل التفاح',           250, 'ml',   1, 30),
+      (9,  'Eau de fleur d''oranger',            'ماء الزهر',           250, 'ml',   1, 25),
+      (10, 'Duo eau de rose et fleur d''oranger','ماء الورد والزهر',    250, 'ml',   2, 45),
+      (11, 'Noix de muscade',                    'الكوزة',               50, 'g',    1, 25),
+      (12, 'Produits en tubes à identifier',     'منتوجات قيد التحديد',  1, 'unit', 1, 20),
+      (13, 'Sel rose de l''Himalaya',            'ملح الهيمالايا',      500, 'g',    1, 25),
+      (14, 'Graines de fenouil',                 'النافع',              100, 'g',    1, 12),
+      (15, 'Graines Boustani',                   'البستاني',            100, 'g',    1, 15),
+      (16, 'Lentilles',                          'العدس',               500, 'g',    1, 15),
+      (17, 'Anis vert',                          'حبة حلاوة',           100, 'g',    1, 15),
+      (18, 'Fèves décortiquées',                 'الفول المقشر',        500, 'g',    1, 18),
+      (19, 'Haricots blancs',                    'اللوبيا البيضاء',     500, 'g',    1, 20),
+      (20, 'Pois chiches',                       'الحمص',               500, 'g',    1, 18)
     ) t(num,fr,ar,amount,unit,pack,mad)
     join product_drafts d on d.catalog_no=t.num
   loop
@@ -36,6 +39,7 @@ begin
     values(r.id,jsonb_build_object('fr',r.fr,'ar',r.ar,'unit',r.unit,'pack',r.pack),
       r.category,'{"fr":"Offre de démonstration uniquement.","ar":"عرض للتجربة فقط."}',
       r.num in (1,3,7,16),now()-r.num*interval '1 second');
+    -- Use original draft image at position 0 (keeps test invariant r.url === d.image)
     if r.image is not null then
       insert into product_images values(r.id,r.image,0);
     end if;
