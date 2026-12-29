@@ -42,6 +42,49 @@ Include the updated ahmed.md in the corresponding Git commit.
 
 These instructions apply to every future Codex session.
 
+## Project context system
+
+The `context/` directory provides structured project knowledge. Use it every session:
+
+- **context/general_context/** — permanent knowledge (stack, brand, security, architecture). Read the relevant files for the current task type.
+- **context/history/current_state.md** — read at every session start to understand current status.
+- **context/history/pending_tasks.md** — read at every session start to understand what to do next.
+- **context/roles/** — read the relevant role files for the current task type.
+- **database/supabase/** — read before any database change.
+- **files/preprompt.txt** — reusable session startup checklist.
+
+## Automatic memory maintenance
+
+After every meaningful development task, update the relevant files:
+
+- ahmed.md (always — central memory and entry point)
+- context/history/current_state.md (always)
+- context/history/changelog.md (always)
+- context/history/completed_tasks.md (when tasks complete)
+- context/history/pending_tasks.md (when task list changes)
+- context/history/decisions.md (when architectural decisions are made)
+- context/history/known_bugs.md (when new bugs are found)
+- context/history/resolved_bugs.md (when bugs are fixed)
+- context/history/test_results.md (with actual test counts after each run)
+- context/history/sessions/YYYY-MM-DD-task-name.md (session report for every session)
+
+Update only the documents affected by the change.
+Keep documentation accurate and concise.
+The actual source code and verified database state remain authoritative
+whenever documentation is outdated.
+
+## Health check scripts
+
+Run these scripts as part of the development workflow:
+
+```bash
+npm run check:env     # Verify required env vars exist (no values shown)
+npm run check:db      # Read-only Supabase connectivity + schema check
+npm run check:health  # lint + typecheck + dbtest + build
+npm run check:context # Verify all context/ files exist and are non-empty
+npm run verify        # All checks combined
+```
+
 ### Required workflow for every task
 
 Before development

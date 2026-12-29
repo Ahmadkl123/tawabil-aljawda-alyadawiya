@@ -1,0 +1,88 @@
+TAWABIL ALJAWDA ALYADAWIYA — REPOSITORY ORGANISATION
+=====================================================
+See context/general_context/architecture.md for the full module map.
+This file provides a quick-reference directory guide.
+
+ROOT
+  AGENTS.md                AI instructions + Git workflow rules
+  ahmed.md                 CENTRAL PROJECT MEMORY — read before every session
+  README.md                Setup, env vars, admin setup, demo guide
+  PROJECT_AUDIT.md         Weighted feature completion audit
+  .env.example             Env variable template (no secrets)
+  package.json             npm scripts + dependencies
+
+CONTEXT (project memory — read before coding)
+  context/general_context/     Permanent knowledge (stack, brand, security, etc.)
+  context/history/             Living state (current_state, pending_tasks, changelog)
+  context/history/sessions/    Per-session development reports
+  context/roles/               AI role instructions for each domain
+
+DATABASE DOCUMENTATION
+  database/supabase/           Full schema, functions, policies, migrations docs
+  supabase/migrations/         AUTHORITATIVE SQL files (10 migrations, all applied)
+  supabase/prod-ca-2021.crt    TLS CA certificate for Supabase connection
+
+NEXT.JS APPLICATION
+  app/[lang]/layout.tsx        HTML lang/dir + font loading
+  app/[lang]/[[...path]]/      All storefront routes (single dynamic route)
+  app/[lang]/admin/page.tsx    Staff-only admin dashboard (redirects to /compte if not admin)
+  app/actions.ts               Public server actions (checkout, login, track, etc.)
+  app/admin-actions.ts         Staff server actions (save, erase, setStatus, setTracking)
+  app/account-actions.ts       Customer server actions (saveCustomerDetails)
+  app/contact-actions.ts       Rate-limited contact submission
+  app/style.css                Global CSS variables and utilities
+
+LIB (server-only utilities)
+  lib/db.ts                    DB: postgres pool + PGlite init + store()/orders()/account()
+  lib/auth.ts                  Auth: identity() + staff() + supabase() client
+  lib/model.ts                 Types: Product, Order, Zone, Tracked, tr(), money(), moment()
+  lib/admin.ts                 Admin types: AdminData, tabs, Section
+  lib/business.ts              Business defaults + Zod validators
+  lib/contact.ts               Phone and WhatsApp constants
+  lib/seo.ts                   Site URL + indexable flag
+  lib/official-upload.mjs      Photo importer (SHA256 keying, gallery checks)
+
+COMPONENTS (interactive React — 'use client')
+  components/shop.tsx          Shell: MotionConfig, context, page router
+  components/state.ts          Zustand: cart, favorites, city, code, recent
+  components/home.tsx          Homepage sections
+  components/products.tsx      Catalog grid, filters, detail page
+  components/checkout.tsx      Cart + Confirmation
+  components/dashboard.tsx     Admin dashboard (14 tabs, OrderRow)
+  components/editor.tsx        Admin editor form for all section types
+  components/account.tsx       Customer account tabs
+  components/profile.tsx       Profile + address forms
+  components/city-picker.tsx   Searchable delivery city combobox
+  components/purchase-buttons.tsx  BUY + AJOUTER AU PANIER
+  components/ui.tsx            Modal, Art, Arrow primitives
+
+DEMO
+  demo/start.mjs               Launcher: clears DB vars, redirects to 3001
+  demo/entry.mjs               Redirect/405 handler
+  demo/bootstrap.sql           PGlite auth stub
+  demo/fixtures.sql            20 demo products + zones (NEVER apply to hosted DB)
+
+TESTS
+  tests/database.mjs           8 Node test cases (PGlite isolated)
+  tests/regression.sql         Edge-case test fixtures (port 3188)
+  tests/*.spec.ts              55 Playwright tests (ports 3188 + 3189)
+
+STATIC ASSETS
+  public/images/jawda.webp     Official logo (never modify)
+  public/images/official/      Product photos (see storage.md for status)
+
+HEALTH SCRIPTS
+  scripts/check-environment.mjs   Verify required env vars
+  scripts/check-database.mjs      Read-only Supabase schema check
+  scripts/check-project-health.mjs  Lint + types + build
+  scripts/validate-context.mjs    Verify all context/ files exist
+
+CI
+  .github/workflows/verify.yml   Node 22, lint, typecheck, dbtest, build, playwright
+
+PORTS
+  3001  Isolated demo (npm run dev)
+  3002  Supabase-connected dev (npm run dev:supabase)
+  3188  Test server regression fixtures
+  3189  Test server demo fixtures
+  3000  Redirect to 3001 (demo launcher only)

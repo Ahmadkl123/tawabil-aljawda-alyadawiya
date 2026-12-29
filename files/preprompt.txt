@@ -1,0 +1,104 @@
+TAWABIL ALJAWDA ALYADAWIYA — DEVELOPMENT SESSION PREPROMPT
+===========================================================
+
+Copy and use this text at the start of every Codex development session.
+Replace [TASK DESCRIPTION] with what you actually want to do.
+
+---
+
+Task: [TASK DESCRIPTION]
+
+Before writing any code, complete these steps in order:
+
+1. Read AGENTS.md completely.
+
+2. Read the complete ahmed.md completely — including all historical sections
+   and the original Master Prompt.
+
+3. Read context/history/current_state.md
+
+4. Read context/history/pending_tasks.md
+
+5. Read the relevant general context documents for this task:
+   - For any task: context/general_context/project_overview.md
+   - Frontend changes: context/general_context/brand_identity.md,
+     context/general_context/localization.md
+   - Backend/API changes: context/general_context/security_rules.md,
+     context/general_context/business_rules.md
+   - Database changes: context/general_context/architecture.md,
+     database/supabase/schema.md, database/supabase/migration_history.md
+   - Architecture changes: context/general_context/architecture.md,
+     context/general_context/technical_stack.md
+
+6. Read the relevant role instructions for this task:
+   - Frontend only: context/roles/frontend_developer.md, context/roles/ui_ux_designer.md
+   - Backend/API: context/roles/backend_developer.md, context/roles/security_engineer.md
+   - Database: context/roles/database_engineer.md, context/roles/security_engineer.md
+   - Checkout: context/roles/backend_developer.md, context/roles/frontend_developer.md, context/roles/qa_tester.md
+   - Architecture: context/roles/software_architect.md, context/roles/code_reviewer.md
+   - Testing: context/roles/qa_tester.md
+   - All tasks: context/roles/project_manager.md
+
+7. Run these Git checks:
+   git status -sb
+   git fetch origin
+   git branch -vv
+   git log --oneline --decorate -10
+   Reconcile any uncommitted changes before starting.
+   PRESERVE owner's uncommitted files in public/images/official/.
+
+8. Inspect the relevant source files for the specific task:
+   - Read node_modules/next/dist/docs/ guide if writing Next.js code
+   - Read the actual component/action/migration files you will modify
+
+9. Understand the task. If it requires owner business data
+   (prices, product info, delivery rates, credentials), STOP and ask.
+
+10. Implement the requested changes:
+    - Preserve ALL existing tests (8 dbtest + 55 Playwright)
+    - Preserve the existing design and UI language
+    - Never invent commercial data
+    - Keep demo/hosted environments isolated
+
+11. Run ALL checks before committing:
+    npm run lint
+    npm run typecheck
+    npm run dbtest
+    npm run build
+    npm test
+
+12. Update project memory:
+    - ahmed.md (always — central memory)
+    - context/history/current_state.md
+    - context/history/changelog.md
+    - context/history/completed_tasks.md or pending_tasks.md
+    - context/history/decisions.md (if architectural decision made)
+    - context/history/known_bugs.md or resolved_bugs.md (if applicable)
+    - context/history/test_results.md (with actual counts)
+    - Create a session report: context/history/sessions/YYYY-MM-DD-task-name.md
+
+13. Commit and push:
+    git add -A
+    git commit -m "type(scope): description"
+    git push origin codex/spice-catalog
+    git fetch origin
+    git branch -f main HEAD
+    git push origin main
+    git ls-remote --heads origin codex/spice-catalog main
+
+14. Report results:
+    - What was implemented
+    - Files modified
+    - Test results (exact counts)
+    - What still needs owner input
+    - Remaining blockers
+
+RULES (never break these):
+- Never restart from scratch — always continue existing implementation
+- Never deploy publicly without explicit owner approval
+- Never commit secrets, credentials or customer data
+- Never invent business data (prices, descriptions, certifications)
+- Never mix demo data with hosted/production data
+- Never bypass RLS or add anonymous DB/Storage access
+- Never force push to any branch
+- Preserve ALL uncommitted owner work

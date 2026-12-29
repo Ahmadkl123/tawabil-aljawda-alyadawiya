@@ -14,6 +14,28 @@ Read [AGENTS.md](AGENTS.md) and this entire file before making changes. This is 
 | Release | **BLOCKED.** Real sales are unavailable. No public deployment authorized. Do not deploy from a Git push or treat a passing demo as launch approval. |
 | Next task | With the owner, grant `profiles.is_admin` to the verified hosted account (exactly one non-staff profile currently exists), then sign in as staff and run the official photo importer for the 18 bundled originals. If the migration history table lacks the new version, insert that single row with the owner. OzonExpress merchant API access remains unused by owner instruction. |
 
+### Persistent context system
+
+Detailed documentation is organized in the `context/` and `database/` directories added in `docs: establish persistent project context and AI development roles`. Future sessions should use `files/preprompt.txt` as their startup checklist. See `files/organisation.txt` for a quick directory guide.
+
+| Directory | Purpose |
+|---|---|
+| `context/general_context/` | Permanent project knowledge (stack, brand, security, business rules) |
+| `context/history/` | Living state: current_state.md, pending_tasks.md, changelog, decisions, bugs, test results |
+| `context/history/sessions/` | Per-session development reports |
+| `context/roles/` | AI development role instructions for 10 specialist roles |
+| `database/supabase/` | Schema, functions, policies, migration history, storage docs |
+| `files/` | preprompt.txt, organisation.txt, templates, deployment checklist |
+| `scripts/` | Health check scripts: check:env, check:db, check:health, check:context, verify |
+
+### Uncommitted owner work (PRESERVE)
+
+The `public/images/official/` directory has uncommitted changes that must be preserved:
+- **18 original NN.webp files** (02.webp–20.webp): deleted from disk, still tracked in git as `D`. Owner decision required.
+- **94 UUID-named .webp files**: untracked, appear to be owner-added photo copies. NOT related to the official importer (which uses SHA256 naming). Must NOT be committed without owner instruction.
+- **1 watermarked image** (`watermarked_img_*.webp`): untracked, external source, do NOT use without rights clearance.
+- To restore the original NN.webp files for the photo importer: `git checkout HEAD -- public/images/official/`
+
 ### Continuity and source priority
 
 1. Inspect `git status -sb`, `git fetch origin`, `git branch -vv` and `git log --oneline --decorate -15`. Find the commit carrying this memory with `git log -1 --format="%h %s" -- ahmed.md`. Check subsequent diffs and reconcile others’ changes before editing.

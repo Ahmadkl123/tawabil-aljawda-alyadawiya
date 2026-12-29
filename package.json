@@ -11,7 +11,12 @@
     "start": "next start",
     "lint": "eslint .",
     "typecheck": "next typegen && tsc --noEmit",
-    "dbtest": "node --test tests/database.mjs"
+    "dbtest": "node --test tests/database.mjs",
+    "check:env": "node scripts/check-environment.mjs",
+    "check:db": "node scripts/check-database.mjs",
+    "check:health": "node scripts/check-project-health.mjs",
+    "check:context": "node scripts/validate-context.mjs",
+    "verify": "node scripts/check-environment.mjs && node scripts/validate-context.mjs && node scripts/check-project-health.mjs && node scripts/check-database.mjs"
   },
   "devDependencies": {
     "@playwright/test": "^1.66.1",
