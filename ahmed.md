@@ -4,15 +4,15 @@ Read [AGENTS.md](AGENTS.md) and this entire file before making changes. This is 
 
 ## Where to resume
 
-| Item | Verified state on 2026-12-23 |
+| Item | Verified state on 2026-12-29 |
 |---|---|
 | Repository | [Ahmadkl123/tawabil-aljawda-alyadawiya](https://github.com/Ahmadkl123/tawabil-aljawda-alyadawiya.git) on `origin` |
-| Checkout | `codex/spice-catalog`. Local and remote feature and `main` heads matched `2971557` before the delivery management milestone. |
-| Last verified application | `f9e9349` added the delivery cities, delays, tracking and returned-order features with 8/8 database and 55/55 browser tests. `638198d` records the hosted verification of that schema, privileges and real restricted connection. |
-| Local demo | [French](http://127.0.0.1:3001/fr/produits) and [Arabic](http://127.0.0.1:3001/ar/produits). Start the launcher first. All 20 offers are test data. |
-| Hosted Supabase | Ten applied migrations: the owner ran the delivery/tracking file in the SQL editor on 2026-12-23 and restricted-role checks verified the columns, `returned` constraint, tracking format check, all four function bodies, backend-only grants and zero zones/orders. `supabase_migrations.schema_migrations` is unreadable by the application role, so reconcile a missing `20261223120000` history row with the owner instead of re-running the file. Verified 20 drafts, 18 bundled photos, no Storage links or official objects, no staff profile and no delivery zones. Last inventory check found no active offers, variants, recipes or Instagram entries. Recheck before launch. |
+| Checkout | codex/spice-catalog and main matched edfaffb before the new batch. |
+| Last verified application | feat(catalog) — rebuild the demo with the new product photos and editable test prices. See the new catalog note below. |
+| Local demo | [French](http://127.0.0.1:3001/fr/produits) and [Arabic](http://127.0.0.1:3001/ar/produits). Start the launcher first. All 90 offers are test data. |
+| Hosted Supabase | Read-only check found 20 drafts, 18 with images, 0 Storage links, 1 admin, 0 active offers, 0 zones and 0 orders. |
 | Release | **BLOCKED.** Real sales are unavailable. No public deployment authorized. Do not deploy from a Git push or treat a passing demo as launch approval. |
-| Next task | With the owner, grant `profiles.is_admin` to the verified hosted account (exactly one non-staff profile currently exists), then sign in as staff and run the official photo importer for the 18 bundled originals. If the migration history table lacks the new version, insert that single row with the owner. OzonExpress merchant API access remains unused by owner instruction. |
+| Next task | Review [photo register](PRODUCT_IMAGES_REPORT.md), reconcile migrations and confirm real catalog details before staff import and sales. |
 
 ### Persistent context system
 
@@ -28,13 +28,13 @@ Detailed documentation is organized in the `context/` and `database/` directorie
 | `files/` | preprompt.txt, organisation.txt, templates, deployment checklist |
 | `scripts/` | Health check scripts: check:env, check:db, check:health, check:context, verify |
 
-### Uncommitted owner work (PRESERVE)
+### New catalog · 2026-12-29
 
-The `public/images/official/` directory has uncommitted changes that must be preserved:
-- **18 original NN.webp files** (02.webp–20.webp): deleted from disk, still tracked in git as `D`. Owner decision required.
-- **94 UUID-named .webp files**: untracked, appear to be owner-added photo copies. NOT related to the official importer (which uses SHA256 naming). Must NOT be committed without owner instruction.
-- **1 watermarked image** (`watermarked_img_*.webp`): untracked, external source, do NOT use without rights clearance.
-- To restore the original NN.webp files for the photo importer: `git checkout HEAD -- public/images/official/`
+The owner removed the numbered images and explicitly chose only the new batch. Preserve the local raw files and scripts/image-inventory.json as untracked source material. Do not restore old assets. [Source register](PRODUCT_IMAGES_REPORT.md) records the 94 inputs, 91 exact copies, 2 duplicates and 1 excluded watermarked image. The 89 individual draft photos, barley alternate, collection and two separate bottles for the duo cover 90 demo offers. Confirm the five spice assignments, whole cumin pictured before grinding, tubes and entries 81–90. Additional names are draft proposals.
+
+- Updated public/images/products, lib/catalog-photos.json, migration 20261229152650, demo/fixtures.sql, lib/db.ts, official importer, dashboard validation, catalog, gallery, CSS, tracing, health checks and tests. The previous 20 demo prices remain. The 70 additions use reproducible sample prices of 10–49 DH per test unit and 100 units of stock. Edit under Produits → Modifier. A demo restart resets edits.
+- npm run verify passed, including 8 database tests and a production build. 57/57 browser tests passed. The extended price editor test then passed separately. Checked all 90 cards on French desktop and Arabic mobile. Storage tests used a mock.
+- No hosted writes. One administrator is now present. Reconcile migration history, review the new draft links and apply pending migrations in order before authenticated staff import. Keep production zones empty and never publish fixtures.
 
 ### Continuity and source priority
 
@@ -58,7 +58,7 @@ This documentation milestone, `docs: establish persistent project memory and dev
 
 ## Catalog and asset register
 
-The latest 20-offer demonstration supersedes the first cumin-only test. [Draft migration](supabase/migrations/20261221224557_bilingual_catalog.sql) supplies the owner’s bilingual catalog. [Fixtures](demo/fixtures.sql) supply the shorter demo labels and **all temporary commercial values**. The confirmation column is the database identity flag. Even a “No” requires approval of commercial terms and publication. Photo numbers refer to source attachments. A dash means no matching photograph.
+Historical first 20 entries. The Photo column is superseded by [the current register](PRODUCT_IMAGES_REPORT.md). The original 20-offer demonstration supersedes the first cumin-only test. [Draft migration](supabase/migrations/20261221224557_bilingual_catalog.sql) supplies the owner’s bilingual catalog. [Fixtures](demo/fixtures.sql) supply the shorter demo labels and **all temporary commercial values**. The confirmation column is the database identity flag. Even a “No” requires approval of commercial terms and publication. Photo numbers refer to source attachments. A dash means no matching photograph.
 
 | No. | Draft ID | Photo | Draft FR | Draft AR | Category | Confirm identity | Demo FR / AR | Demo size | Demo MAD | Demo stock |
 |---:|---|---|---|---|---|---|---|---:|---:|---:|
@@ -85,7 +85,7 @@ The latest 20-offer demonstration supersedes the first cumin-only test. [Draft m
 
 ### What is confirmed
 
-- 20 supplied files consist of 1 logo and 19 product submissions. Sources 17 and 18 show the same photograph, retained as one `photo-17` record with both source numbers. This yields **18 distinct product images** in `public/images/official/NN.webp`. No duplicate SKU or manufactured image belongs to the second source. Catalog entries 10 and 18 have no photo. Preserve the mapping, URLs, original dimensions, names, packaging, backgrounds and order links. The existing versions of 11 and 12 exclude surrounding phone editor controls.
+- The initial 20 attachments yielded 18 unique product photos. The owner retired this batch. Use only the replacement register above and retain the official logo.
 - The owner’s latest preservation rule overrides the initial optimization request. Never crop, resize, regenerate, retouch, recolor, stretch, rename or replace originals without explicit owner authorization. Fit the whole package in its frame with zoom. Keep illustrative campaign assets separate. Never identify an unlabeled spice by color. Check 1–6, 10, 12, 14, 15 and 17 with the owner. The duo requires approval and the tubes require identification. Both are explicitly for testing. The salt label shows 500 g. Confirm every sellable format with the owner.
 - Keep draft IDs when promoting. No invented product, review, price, stock, weight, fee, discount, claim or policy. Never seed the hosted catalog with fixtures, test accounts or test orders. Let staff replace commercial data through the dashboard without source edits.
 
@@ -263,7 +263,7 @@ At `4ca7b38` lint, Next type generation, TypeScript and the production webpack b
 
 ### Priorities for the next session
 
-1. **Owner access and media.** Grant `profiles.is_admin` to the single verified hosted account through the [README admin snippet](README.md#supabase-configuration), optionally inserting the missing migration-history version row in the same SQL editor batch. Then sign in as that staff account and run **Produits → Importer et vérifier les photos officielles** to upload and link the 18 originals without modifying them. Verify hosted Auth redirects, two-account isolation and ordinary-user denial, and review any `rls_auto_enable` event trigger grants with the owner. Keep existing Storage policies unchanged.
+1. **Owner access and media.** Verify the hosted admin session, confirm catalog migrations, then run the authenticated importer for the 89 new primary photos. Verify hosted Auth redirects, two-account isolation and ordinary-user denial. Keep existing Storage policies unchanged.
 2. **Carrier decision.** OzonExpress merchant API access remains deferred by the owner. Ask before integrating endpoints, importing official city lists or tariffs, or storing carrier credentials in server environment variables; never send real orders automatically and never publish invented rates or delays.
 3. **Business approval.** Obtain outstanding identities and photos, real formats, prices, sale terms, quantities, categories, availability, zones, fees, delays, threshold, discount codes and explicit publication decisions. Obtain business email, approved history, team and preparation information, campaign photos, recipes, social posts, consent, terms, shipping and privacy copy. Do not infer these from demos or screenshots.
 4. **Release checks.** Verify real restricted-role connectivity, isolated concurrency and restore procedures, traffic limits, monitoring, mobile and keyboard/screen-reader access, performance and WhatsApp handoff. Recheck domain, canonical metadata, sitemap, indexing, backups and CI. Use [docs/launch.md](docs/launch.md). Record new evidence with each change. Wait for explicit approval to deploy.

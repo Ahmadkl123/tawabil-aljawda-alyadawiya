@@ -88,7 +88,7 @@ for (const lang of ["fr", "ar"])
             drawer = page.getByRole("dialog");
           await expect(card.locator("img")).toHaveAttribute(
             "src",
-            "/images/official/02.webp",
+            "/images/products/cumin-graines.webp",
           );
           await expect(card).toContainText(
             ar ? "الكمون المطحون" : "Cumin moulu",

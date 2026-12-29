@@ -1,6 +1,10 @@
 # Test Results
 
-## Latest verified results (commit 68a07de, 2026-12-23)
+## 2026-12-29 · New catalog
+
+npm run verify passed (env, context, lint, TypeScript, 8/8 database tests, production build and read-only hosted check). Playwright passed 57/57. Extended admin price test passed separately (1/1). Confirmed 91 byte-identical WebPs and two duplicate pairs. Mocked Storage covered 89 draft links. No hosted writes.
+
+## Previous verified results (commit 68a07de, 2026-12-23)
 
 ### Database tests: 8/8 PASS
 Run: `npm run dbtest`

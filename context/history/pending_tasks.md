@@ -2,12 +2,11 @@
 
 ## P0 — Critical blockers (must complete before launch)
 
-- [ ] **Admin setup**: Owner grants profiles.is_admin to verified hosted account via SQL editor. See README "Supabase configuration" section.
+- [ ] Verify hosted sign-in as the existing administrator.
 - [ ] **Migration history**: If 20261223120000 is missing from supabase_migrations.schema_migrations, insert it once: `insert into supabase_migrations.schema_migrations(version) values('20261223120000') on conflict do nothing;`
-- [ ] **Photo import**: Authenticated staff runs Produits → Importer et vérifier les photos officielles. Verifies 18/18 original images. Zero hosted Storage objects currently.
-- [ ] **Uncommitted image files**: Owner must decide what to do with 94 UUID-named photos in public/images/official/ and 18 deleted NN.webp originals.
+- [ ] Review migrations 20261224100000 and 20261229152650, then verify 89 primary photo uploads with authenticated staff. Confirm rights before using the excluded watermarked source.
 - [ ] **Delivery zones**: Owner supplies approved Moroccan city list with real OzonExpress fees and delivery times. Admin enters these via dashboard.
-- [ ] **Product approval**: Owner confirms identity, description, format, price and category for all 20 catalog items.
+- [ ] **Product approval**: Owner confirms identity, description, format, price and category for all 90 catalog items.
 - [ ] **Business content**: Cooperative history, preparation process, team photos (if available), recipe content, campaign images — all owner-approved.
 
 ## P1 — Essential before sales

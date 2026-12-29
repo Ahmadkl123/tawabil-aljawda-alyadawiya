@@ -54,7 +54,7 @@ export function PhotoGallery({
               onClick={() => select(p)}
               aria-label={t("Agrandir · ", "تكبير · ") + label(p)}
             >
-              <span className="relative block aspect-[4/5] rounded-xl overflow-hidden border border-black/10 bg-white mb-3">
+              <span className="relative block aspect-square rounded-xl overflow-hidden border border-black/10 bg-white mb-3">
                 <Image
                   fill
                   sizes="(max-width:767px) 46vw,(max-width:1023px) 30vw, 24vw"

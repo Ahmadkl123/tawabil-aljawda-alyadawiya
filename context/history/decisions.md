@@ -1,5 +1,9 @@
 # Technical and Business Decisions
 
+## 2026-12-29 · New catalog
+
+Preserve original IDs and map them to the owner’s replacement files. Use one canonical copy per unique approved file. Keep only test prices in demo/fixtures.sql and hold provisional descriptions for review.
+
 ## Architecture decisions
 
 **D1: Single dynamic route**  

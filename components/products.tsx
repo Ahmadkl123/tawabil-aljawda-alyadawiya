@@ -156,7 +156,12 @@ function MissingPhoto() {
 
 export function TestEntry({ id }: { id: string }) {
   const { s, t } = useShop();
-  if (!s.demo || !["catalog-10", "photo-12"].includes(id)) return null;
+  if (!s.demo) return null;
+  if (id === "photo-02")
+    return <small>{t("Photo avant mouture", "الصورة قبل الطحن")}</small>;
+  if (/^photo-0[3-7]$/.test(id))
+    return <small>{t("Photo à confirmer", "الصورة بانتظار التأكيد")}</small>;
+  if (!["catalog-10", "photo-12"].includes(id) && !/^photo-(8[1-9]|90)$/.test(id)) return null;
   return (
     <small className="block font-bold">
       {t("Test uniquement · À confirmer", "للتجربة فقط · بانتظار التأكيد")}
@@ -178,14 +183,18 @@ function ProductCard({ p }: { p: Product }) {
   return (
     <article className="product product-card">
       <div className="relative">
-        {p.images[0]?.includes("/official/") ? (
+        {p.images[0]?.includes("/official/") || p.images[0]?.startsWith("/images/products/") ? (
           <button
             type="button"
-            className="relative block w-full aspect-[4/5] rounded-xl overflow-hidden border border-black/10 bg-white"
+            className="relative block w-full aspect-square rounded-xl overflow-hidden border border-black/10 bg-white"
             aria-label={t("Agrandir · ", "تكبير · ") + p.name[l]}
             onClick={() => enlarge(true)}
           >
-            <Art src={p.images[0]} alt={p.name[l]} />
+            {p.id === "catalog-10" && p.images.length === 2 ? (
+              <span className="flex h-full">
+                {p.images.map((src) => <Art key={src} src={src} alt={p.name[l]} />)}
+              </span>
+            ) : <Art src={p.images[0]} alt={p.name[l]} />}
             <ZoomIn
               className="absolute bottom-3 start-3 bg-white rounded-full p-2 shadow-sm"
               size={33}
@@ -203,7 +212,11 @@ function ProductCard({ p }: { p: Product }) {
         {zoom && (
           <Modal title={p.name[l]} close={() => enlarge(false)}>
             <div className="relative h-[58vh]">
-              <Art src={p.images[0]} alt={p.name[l]} />
+              <span className="flex h-full">
+                {p.images.slice(0,p.id==="catalog-10"?2:1).map((src) => (
+                  <Art key={src} src={src} alt={p.name[l]} />
+                ))}
+              </span>
             </div>
           </Modal>
         )}
@@ -610,6 +623,18 @@ export function Catalog({
     </fieldset>
   );
   const title = t("Filtres", "تصفية");
+  const collections = (
+    <div className="flex gap-2 overflow-x-auto py-3 mb-4" role="group"
+      aria-label={t("Collections", "المجموعات")}>
+      {[{ id: "", name: { fr: "Tous les produits", ar: "جميع المنتجات" } }, ...s.categories].map((c) => (
+        <button key={c.id} type="button" className="pill whitespace-nowrap shrink-0 text-sm"
+          aria-pressed={cat === c.id} disabled={!ready}
+          onClick={() => { filter(c.id); go(0); }}>
+          {c.name[l]}
+        </button>
+      ))}
+    </div>
+  );
   const matches = s.photos.filter(
     (p) =>
       (!cat || p.category === cat) &&
@@ -649,6 +674,7 @@ export function Catalog({
             ))}
           </select>
         </div>
+        {collections}
         {matches.length ? (
           <PhotoGallery matches={matches} />
         ) : (
@@ -697,6 +723,7 @@ export function Catalog({
           <option value="desc">{t("Prix décroissant", "الأعلى سعرا")}</option>
         </select>
       </div>
+      {collections}
       <div className="lg:grid lg:grid-cols-[220px_1fr] gap-10">
         <aside className="hidden lg:block">{filters}</aside>
         <div>
@@ -736,7 +763,7 @@ export function Catalog({
         <Modal title={title} close={() => toggle(false)}>
           {filters}
           <button className="btn mt-8" onClick={() => toggle(false)}>
-            {t("Afficher", "عرض")} ({list.length})
+            {t("Afficher", "عرض")} ({list.length + matches.length})
           </button>
         </Modal>
       )}

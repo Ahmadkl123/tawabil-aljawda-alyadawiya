@@ -1,5 +1,9 @@
 # Changelog
 
+## 2026-12-29 · New catalog
+
+Replaced the retired numbered photos with 91 exact named copies, corrected catalog associations and added 70 demo offers with editable sample prices. All 90 cards loaded across five pages on French desktop and Arabic mobile. npm run verify passed (env, context, lint, TypeScript, 8/8 database tests, production build and read-only hosted check). Playwright passed 57/57. Extended admin price test passed separately (1/1). Confirmed 91 byte-identical WebPs and two duplicate pairs.
+
 Format: `[commit-sha] type: description — test results`
 
 ## 2026-12-23

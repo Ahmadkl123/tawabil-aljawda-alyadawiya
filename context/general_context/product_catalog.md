@@ -1,27 +1,12 @@
 # Product Catalog
 
-## Status summary
+## Catalog on 2026-12-29
 
-- **Total catalog entries:** 20 (defined in `supabase/migrations/20261221224557_bilingual_catalog.sql`)
-- **Demo variants:** 20 active (defined in `demo/fixtures.sql`)
-- **Live hosted products:** 0 (zero promoted from drafts)
-- **Hosted product drafts:** 20 (all present in `product_drafts` table)
-- **Distinct product photographs:** 18 (sources 17 and 18 share one photograph)
-- **Catalog entries without photographs:** 2 (entries 10 and 18)
+Use [the photo register](../../PRODUCT_IMAGES_REPORT.md) and lib/catalog-photos.json.
+90 demo variants include the 20 below plus 70 provisional additions at 10–49 DH each.
+Hosted still has 20 drafts and no active products. The new migration introduces drafts only.
 
-## Image file status (OPEN ISSUE)
-
-The original `NN.webp` files (`public/images/official/02.webp` through `20.webp`, excluding `18.webp`) are **deleted from disk** — they appear as `D` (deleted, unstaged) in `git status`. They have been replaced by **94 untracked UUID-named `.webp` files** in `public/images/official/` (e.g. `017cce52-c2e9-4035-b82a-9f79cd57bda4.webp`).
-
-**Owner decision required before proceeding:**
-- Determine which UUID-named file corresponds to which product draft (NN.webp mapping).
-- Decide whether to restore the original NN.webp naming convention, adopt UUID naming permanently, or handle the mapping another way.
-- Do not delete, rename or modify any of the 94 UUID files without explicit owner instruction.
-- Do not commit the deletion of the NN.webp files without resolving the replacement mapping first.
-
----
-
-## Full catalog
+## Initial 20 entries (historical photo column)
 
 | No. | Draft ID | Photo file | French name | Arabic name | Category | Owner confirmed | Demo size | Demo MAD | Commercial status |
 |---:|---|---|---|---|---|---|---|---:|---|
@@ -46,20 +31,7 @@ The original `NN.webp` files (`public/images/official/02.webp` through `20.webp`
 | 19 | `photo-19` | `19.webp` | Haricots blancs | اللوبيا البيضاء | legumineuses | No | 500 g | 20 | Draft — pending owner identity confirmation |
 | 20 | `photo-20` | `20.webp` | Pois chiches | الحمص | legumineuses | No | 500 g | 18 | Draft — pending owner identity confirmation |
 
-¹ Sources 17 and 18 show the same photograph. It is stored once as `17.webp`. `photo-17` is the single draft record for both source numbers. There is no `18.webp`.
-
----
-
-## Photo notes
-
-- Original photo files were attached by the owner as source attachments numbered 02–20 (skipping 01 which is the logo).
-- Attachment numbering: source 01 = `public/images/jawda.webp` (logo), sources 02–20 = product photos.
-- Sources 11 and 12 show the products without surrounding phone editor UI controls — preserved exactly.
-- Catalog entries 10 (`catalog-10`) and 18 (`catalog-18`) have no corresponding photograph.
-- Photo numbering: `NN.webp` where NN is the two-digit source number (02, 03, … 17, 19, 20). `18.webp` does not exist.
-- **Storage key convention:** `official/photo-NN-<sha256>.webp` in the Supabase `shop` bucket (used by `lib/official-upload.mjs`).
-
----
+See the register above for replacement photos and the demo duo.
 
 ## Demo variant structure
 
@@ -73,7 +45,7 @@ Each demo product has one active variant. Variant IDs follow the pattern `<draft
 
 ---
 
-## Categories
+## Initial categories
 
 | Slug | French | Arabic |
 |---|---|---|
@@ -93,6 +65,5 @@ Each demo product has one active variant. Variant IDs follow the pattern `<draft
 - Never manufacture a price, format, allergen claim, certification or nutritional value.
 - Do not seed the hosted catalog with fixture or test data.
 - Staff replace commercial data through the dashboard editor — no source code changes required.
-- The two entries without photos (`catalog-10`, `catalog-18`) display a placeholder until photos are provided.
 - Confirm every sellable format, packaging quantity and size with the owner before publication.
-- Entries 1–6, 10, 12, 14, 15, 17 require the `ownerConfirmed` checkbox in the editor before they can be published.
+- Entries 1–6, 10, 12, 14, 15, 17 and 21–90 require the `ownerConfirmed` checkbox in the editor before they can be published.

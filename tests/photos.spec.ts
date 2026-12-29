@@ -7,12 +7,12 @@ for (const lang of ["fr", "ar"])
       await page.goto("/" + lang + "/produits");
       const gallery = page.locator(".official-gallery");
       const buttons = gallery.locator(".photo-zoom");
-      await expect(buttons).toHaveCount(17);
-      await expect(gallery.locator(".price")).toHaveCount(17);
+      await expect(buttons).toHaveCount(88);
+      await expect(gallery.locator(".price")).toHaveCount(88);
       expect((await gallery.innerText()).match(/500/g)).toHaveLength(1);
       await expect(
         gallery.locator(".purchase-buttons button:disabled"),
-      ).toHaveCount(34);
+      ).toHaveCount(176);
       await expect(gallery).toContainText(
         lang === "fr"
           ? "Vente en ligne indisponible"
@@ -52,7 +52,7 @@ for (const lang of ["fr", "ar"])
       await page.keyboard.press("Escape");
       await expect(gallery).not.toContainText(/Photo \d|الصورة \d/);
       await expect(
-        page.locator("article:has(img[src='/images/official/02.webp'])"),
+        page.locator("article:has(img[src='/images/products/cumin-graines.webp'])"),
       ).toContainText(lang === "fr" ? "Cumin moulu" : "الكمون المطحون");
       await expect(gallery).toContainText(
         lang === "fr" ? "Pois chiches" : "الحمص",
@@ -61,7 +61,7 @@ for (const lang of ["fr", "ar"])
         .locator("main input[type=search]")
         .fill(lang === "ar" ? "fenouil" : "النافع");
       await expect(gallery.locator("img")).toHaveCount(1);
-      await expect(gallery.locator("img")).toHaveAttribute(
+      await expect(gallery.locator("img").first()).toHaveAttribute(
         "alt",
         lang === "ar" ? "النافع" : "Graines de fenouil",
       );
@@ -86,7 +86,7 @@ test("staff can complete a draft with no assumed sales data", async ({
   await page.getByRole("button", { name: "Produits", exact: true }).click();
   await page.locator(".drafts summary").click();
   const drafts = page.locator(".drafts button");
-  await expect(drafts).toHaveCount(19);
+  await expect(drafts).toHaveCount(89);
   const modal = page.getByRole("dialog");
   await drafts.first().click();
   await expect(modal.locator("[name=namefr]")).toHaveValue("Poivre noir moulu");
@@ -101,7 +101,7 @@ test("staff can complete a draft with no assumed sales data", async ({
   await expect(modal.locator("[name=active]")).not.toBeChecked();
   await expect(modal.locator("[name=id]")).toHaveValue("photo-03");
   await expect(modal.locator("[name=Photos]")).toHaveValue(
-    "/images/official/03.webp",
+    "/images/products/sachet-epices-37.webp",
   );
   await page.keyboard.press("Escape");
   await drafts.nth(11).click();

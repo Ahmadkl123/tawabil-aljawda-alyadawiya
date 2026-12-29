@@ -1,4 +1,5 @@
 import { test, expect, type Page } from "@playwright/test";
+import images from "../lib/catalog-photos.json" with { type: "json" };
 
 test.use({ baseURL: "http://127.0.0.1:3189" });
 
@@ -78,7 +79,7 @@ for (const lang of ["fr", "ar"])
         await expect(
           cards.locator(".purchase-buttons button:enabled"),
         ).toHaveCount(40);
-        await expect(cards.locator("img")).toHaveCount(18);
+        await expect(cards.locator("img")).toHaveCount(21);
         await cards.locator("img").evaluateAll((images) =>
           Promise.all(
             images.map((el) => {
@@ -104,12 +105,12 @@ for (const lang of ["fr", "ar"])
           .click();
         await expect(drawer.locator("img")).toHaveAttribute(
           "src",
-          "/images/official/02.webp",
+          "/images/products/cumin-graines.webp",
         );
         await page.keyboard.press("Escape");
         for (const [
           i,
-          [fr, arabic, format, arabicFormat, mad, photo],
+          [fr, arabic, format, arabicFormat, mad],
         ] of catalog.entries()) {
           const card = cards.nth(i),
             name = ar ? arabic : fr,
@@ -117,14 +118,16 @@ for (const lang of ["fr", "ar"])
           await expect(card.locator(".card-title")).toHaveText(name);
           await expect(card.locator(".card-variant")).toContainText(amount);
           await expect(card.locator(".price")).toHaveText(mad + " DH");
-          if (photo)
-            await expect(card.locator("img")).toHaveAttribute(
+          const slug = images.find(([, n]) => n === (i === 9 ? 7 : i + 1))![3];
+          const photo = "/images/products/" + slug + ".webp";
+          await expect(card.locator("img").first()).toHaveAttribute(
+            "src",
+            photo,
+          );
+          if (i === 9)
+            await expect(card.locator("img").last()).toHaveAttribute(
               "src",
-              "/images/official/" + String(photo).padStart(2, "0") + ".webp",
-            );
-          else
-            await expect(card).toContainText(
-              ar ? "الصورة غير متوفرة" : "Photo non disponible",
+              "/images/products/eau-fleur-oranger.webp",
             );
           if (i === 9 || i === 11)
             await expect(card).toContainText(
@@ -140,15 +143,10 @@ for (const lang of ["fr", "ar"])
           await expect(line).toContainText(mad + " DH");
           await expect(line.locator(".counter")).toHaveText("1");
           await expect(page.locator("header .count")).toHaveText(String(i + 1));
-          if (photo)
-            await expect(line.locator("img")).toHaveAttribute(
-              "src",
-              "/images/official/" + String(photo).padStart(2, "0") + ".webp",
-            );
-          else
-            await expect(line).toContainText(
-              ar ? "الصورة غير متوفرة" : "Photo non disponible",
-            );
+          await expect(line.locator("img").first()).toHaveAttribute(
+            "src",
+            photo,
+          );
           const variant = await line.locator("select").inputValue();
           expect(variant).toBeTruthy();
           await expect(
@@ -346,6 +344,18 @@ test("demo admin edits names, volume, pack, promotion, availability, city and fr
   const row = (hasText: string) =>
     page.locator(".panel .line").filter({ hasText });
   await tab("Produits");
+  const tacos = row("Épices pour tacos");
+  await tacos.getByLabel("Modifier").click();
+  const price = modal.locator("[name=price0]");
+  const originalPrice = await price.inputValue();
+  await price.fill("59");
+  await save();
+  await expect(tacos).toContainText("59 DH");
+  await shop.goto("/fr/produits?q=tacos");
+  await expect(shop.locator("article.product-card .price")).toHaveText("59 DH");
+  await tacos.getByLabel("Modifier").click();
+  await price.fill(originalPrice);
+  await save();
   const product = row("Duo eau");
   await product.getByLabel("Modifier").click();
   await expect(modal.locator("[name=unit]")).toHaveValue("ml");

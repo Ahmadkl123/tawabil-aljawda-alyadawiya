@@ -13,15 +13,15 @@ Run `npm run build` then `npm run demo` to start the loopback-only preview.
 Both `npm run demo` and `npm run dev` reserve port 3000 and redirect local page
 visits to 127.0.0.1:3001. This keeps one cart and database even with Supabase
 credentials in the project. Reload tabs opened before the change. Look for
-the demonstration banner and 20 cards on the unfiltered catalog.
+the demonstration banner and 90 offers on five pages of the unfiltered catalog.
 The launcher sets the database
 URL and Supabase settings to empty values for the child process. Restarting
 resets the in-memory database. Use a private browser window for a fresh cart.
 
 Open the [French catalog](http://127.0.0.1:3001/fr/produits) or
-[Arabic catalog](http://127.0.0.1:3001/ar/produits). All 20 offers start with
+[Arabic catalog](http://127.0.0.1:3001/ar/produits). All 90 offers start with
 100 units each. The floral-water duo and tubes are marked as tests.
-The duo and peeled fava beans have no corresponding photo.
+The duo uses the two individual bottle photos. The 70 additions have temporary prices of 10–49 MAD per test unit. Edit via **Produits → Modifier**. Restarting the demo resets changes.
 Delivery is free from 500 MAD after discounts. Select Casablanca to add
 25 MAD delivery below that threshold. One 100 g cumin pack totals 40 MAD.
 Two packs with `DEMO10` total 52 MAD. WhatsApp opens a labeled test draft.
@@ -123,11 +123,11 @@ once staff save it, the OzonExpress tracking number.
 
 ## Official photos and business settings
 
-Image 1 is the logo. Product files 2–20 include an exact duplicate at
-17 and 18. One row retains both source numbers. The 18 WebPs preserve the
-packaging. Files 11 and 12 exclude the surrounding phone editor controls.
-The catalog displays the approved photos separately from offers. Drafts
-have no stock, price, checkout or product detail route.
+Keep the official logo. Use only the named copies in public/images/products.
+See [the source register](PRODUCT_IMAGES_REPORT.md) for all 94 incoming files.
+Check migration history and apply reviewed migrations in order through
+20261229152650_catalog_photos.sql before importing. The migration stops
+if earlier Storage links need reconciliation. Keep test data local.
 
 1. Sign in to the database-backed storefront at `/fr/compte` with the
    verified administrator account above. Open **Administration → Produits**.
@@ -140,16 +140,14 @@ have no stock, price, checkout or product detail route.
      numbers, catalog entry and gallery before retrying with the same button.
      A retry verifies existing uploads and repairs a stale local reference
      for the same product without replacing any other gallery images.
-3. Confirm **18 / 18** before launch. Local photos remain available until
+3. Confirm **89 / 89** before launch. Local photos remain available until
    each transfer succeeds. Only the approved photos belong in this public bucket.
 4. Create approved collections, then use **Brouillons photo → Compléter**.
-   Catalog numbers 1–9 correspond to photos 02–10 because the first attachment
-   was the logo. The duo (10) and peeled fava beans (18) have no matching
-   photo and appear only in the dashboard. All 20 entries have supplied names.
-   Only the salt has a confirmed weight. Confirm the packaging and identity
-   of 1–6, 10, 12, 14, 15 and 17 before completing those drafts. Bulk imports
-   of these IDs also require `ownerConfirmed: true`. Replace both provisional
-   tube labels and choose its actual collection. Supply all commercial data.
+   Confirm all identities and prices. Entries 1–6, 10, 12, 14, 15, 17
+   and 21–90 require owner confirmation. Replace provisional bilingual
+   names and choose real categories for the tubes and entries 81–90.
+   The duo has no dedicated pack photograph. Supply approved formats,
+   stock and pricing before activation.
    A saved product replaces its photo entry. Activate it only when ready.
 5. Edit the brand names, WhatsApp, telephone, social profiles and optional
    email under **Paramètres**. The built-in official logo is used when

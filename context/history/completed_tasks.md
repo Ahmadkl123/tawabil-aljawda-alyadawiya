@@ -1,5 +1,9 @@
 # Completed Tasks
 
+## 2026-12-29 · New catalog
+
+Replaced the retired numbered photos with 91 exact named copies, corrected catalog associations and added 70 demo offers with editable sample prices. All 90 cards loaded across five pages on French desktop and Arabic mobile.
+
 All entries verified against Git history and test results. Git SHA references are from the main commit log on codex/spice-catalog.
 
 ## Foundation (commits up to aa50107)

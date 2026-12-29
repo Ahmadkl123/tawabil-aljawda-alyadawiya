@@ -1,6 +1,9 @@
 # Migration History
 
-All 10 migrations applied to the hosted Supabase instance.
+Ten migrations were verified on 2026-12-23. Check hosted history before applying
+20261224100000_new_product_photographs.sql and 20261229152650_catalog_photos.sql
+in order. Both passed locally. Hosted still has the earlier 20 drafts on 2026-12-29.
+The second file corrects the first file’s image assignments and adds 70 unpublished drafts.
 Files are in `supabase/migrations/` — do not duplicate SQL here.
 Never modify existing migration files. Add new files only.
 

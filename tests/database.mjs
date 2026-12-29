@@ -46,12 +46,18 @@ test("demo maps each original record once and preserves all available images", a
   const { rows } =
     await db.query(`select d.catalog_no,p.id,p.active,p.name,p.category,v.id as variant,v.price,v.grams,v.stock,i.url,d.image
     from products p join product_drafts d using(id) join product_variants v on v.product=p.id
-    left join product_images i on i.product=p.id order by d.catalog_no`);
+    left join product_images i on i.product=p.id and i.position=0 where d.catalog_no<=20 order by d.catalog_no`);
   assert.equal(rows.length, 20);
   assert.equal(new Set(rows.map((r) => r.id)).size, 20);
   assert.equal(new Set(rows.map((r) => r.variant)).size, 20);
-  assert.equal((await db.query("select * from products")).rows.length, 20);
-  assert.equal(rows.filter((r) => r.url).length, 18);
+  assert.equal((await db.query("select * from products")).rows.length, 90);
+  assert.equal(rows.filter((r) => r.url).length, 20);
+  const extras = (await db.query(`select d.catalog_no,v.price from product_drafts d
+    join product_images i on i.product=d.id and i.url=d.image and i.position=0
+    join product_variants v on v.product=d.id join products p on p.id=d.id
+    where d.catalog_no>20 and v.stock=100 and v.grams=1 and p.name->>'unit'='unit' and p.active`)).rows;
+  assert.equal(new Set(extras.map((r) => r.catalog_no)).size,70);
+  assert.ok(extras.every((r) => r.price >= 1000 && r.price < 5000));
   assert.deepEqual(
     rows.map((r) => r.price),
     [
@@ -70,7 +76,7 @@ test("demo maps each original record once and preserves all available images", a
     assert.equal(r.catalog_no, i + 1);
     assert.equal(r.variant, r.id + "-" + r.grams);
     assert.equal(r.active, true);
-    assert.equal(r.url, r.image);
+    assert.equal(r.url, i===9 ? rows[6].image : r.image);
     assert.equal(r.stock, 100);
     assert.equal(
       r.name.unit,
@@ -392,13 +398,13 @@ test("Checkout and access boundaries", async (t) => {
       "select * from product_drafts where image is not null order by id",
     )
   ).rows;
-  assert.equal(drafts.length, 18);
+  assert.equal(drafts.length, 89);
   assert.deepEqual(
-    drafts.flatMap((d) => d.sources),
-    Array.from({ length: 19 }, (_, i) => i + 2),
+    drafts.flatMap((d) => d.sources).sort((a,b)=>a-b),
+    Array.from({ length: 93 }, (_, i) => i + 1).filter(n=>![2,36,56,63].includes(n)),
   );
   assert.deepEqual(
-    drafts.filter((d) => d.requires_confirmation).map((d) => d.catalog_no),
+    drafts.filter((d) => d.requires_confirmation && d.catalog_no<=20).map((d) => d.catalog_no),
     [1, 2, 3, 4, 5, 6, 12, 14, 15, 17],
   );
   assert.deepEqual(
@@ -407,7 +413,7 @@ test("Checkout and access boundaries", async (t) => {
         "select catalog_no from product_drafts where image is null order by catalog_no",
       )
     ).rows.map((d) => d.catalog_no),
-    [10, 18],
+    [10],
   );
   assert.equal(
     (
@@ -426,10 +432,7 @@ test("Checkout and access boundaries", async (t) => {
     [500],
   );
   for (const draft of drafts) {
-    assert.equal(
-      draft.image,
-      "/images/official/" + draft.id.slice(-2) + ".webp",
-    );
+    assert.match(draft.image, /^\/images\/products\/[a-z0-9-]+\.webp$/);
     assert.equal(
       (await readFile("public" + draft.image)).toString("ascii", 8, 12),
       "WEBP",
@@ -493,12 +496,12 @@ test("Checkout and access boundaries", async (t) => {
     0,
   );
   for (const d of drafts) await transferPhoto(d, bucket, run, download);
-  assert.equal(objects.size, 18);
+  assert.equal(objects.size, 89);
   const linked = await run(
     "select * from product_drafts where image is not null order by id",
     [],
   );
-  assert.equal(linked.filter((d) => d.storage_url.includes(d.id)).length, 18);
+  assert.equal(linked.filter((d) => d.storage_url.includes(d.id)).length, 89);
   await transferPhoto(
     linked[0],
     { ...bucket, upload: async () => assert.fail("Unexpected re-upload") },

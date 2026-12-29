@@ -1,7 +1,11 @@
 -- In-memory PGlite only. Use the draft ID as the product ID so promoting
 -- a draft never adds a second card or changes its original photo association.
 insert into profiles(id,is_admin) values ('00000000-0000-4000-8000-000000000001',true);
-update categories set image='collections:0' where id='epices';
+update categories set image='/images/products/'||slug||'.webp' from (values
+  ('epices','assortiment-epices'),('eaux-florales','eau-de-rose-distillee'),
+  ('vinaigres','vinaigre-de-cidre'),('graines','graines-boustani'),
+  ('legumineuses','haricots-blancs'),('sels','sel-rose-himalaya')
+) c(category,slug) where categories.id=c.category;
 
 -- New real product photographs: descriptive-name copies in public/images/products/
 -- These replace the demo sprite keys for matched catalog products wherever a real
@@ -39,14 +43,29 @@ begin
     values(r.id,jsonb_build_object('fr',r.fr,'ar',r.ar,'unit',r.unit,'pack',r.pack),
       r.category,'{"fr":"Offre de démonstration uniquement.","ar":"عرض للتجربة فقط."}',
       r.num in (1,3,7,16),now()-r.num*interval '1 second');
-    -- Use original draft image at position 0 (keeps test invariant r.url === d.image)
     if r.image is not null then
       insert into product_images values(r.id,r.image,0);
+    elsif r.num=10 then
+      -- The duo uses the two individual bottles, never a fabricated pack shot.
+      insert into product_images select r.id,image,case catalog_no when 7 then 0 else 1 end
+        from product_drafts where catalog_no in (7,9);
     end if;
     insert into product_variants(id,product,grams,price,stock)
     values(r.id||'-'||r.amount,r.id,r.amount,r.mad*100,100);
   end loop;
 end $$;
+-- Additional owner photos. Repeatable test prices, 10–49 DH per test unit.
+-- No commercial defaults are written to the hosted database.
+insert into products(id,name,category,description,created_at)
+select id,name || '{"unit":"unit","pack":1}'::jsonb,category,
+  '{"fr":"Offre de démonstration uniquement.","ar":"عرض للتجربة فقط."}'::jsonb,
+  now()-catalog_no*interval '1 second'
+from product_drafts where catalog_no between 21 and 90;
+insert into product_images select id,image,0 from product_drafts where catalog_no between 21 and 90;
+insert into product_images values('photo-52','/images/products/orge-grille-autre.webp',1);
+insert into product_variants(id,product,grams,price,stock)
+select id||'-1',id,1,(10 + get_byte(decode(md5(id),'hex'),0)%40)*100,100
+from product_drafts where catalog_no between 21 and 90;
 insert into delivery_zones values
   ('casablanca', '{"fr":"Casablanca","ar":"الدار البيضاء"}', 2500),
   ('rabat', '{"fr":"Rabat","ar":"الرباط"}', 3000),

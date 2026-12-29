@@ -1,5 +1,9 @@
 # Resolved Bugs
 
+## 2026-12-29 · New catalog
+
+Removed references to retired numbered product files in the demo. Corrected mislabeled local files and added a legacy read mapping. Fixed the postgres.js result handling in the read-only schema check.
+
 **RB1: Local navigation reaching inactive hosted catalog** (fixed `8895984`)  
 Symptom: `npm run dev` could reach hosted Supabase products instead of demo catalog.  
 Root cause: Demo launcher did not consistently clear database env vars.  

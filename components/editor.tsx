@@ -48,7 +48,7 @@ function Media({
         {urls
           .split("\n")
           .filter((v) =>
-            /^(https:\/\/.+|\w+:\d|\/images\/official\/\d{2}\.webp)$/.test(v),
+            /^(https:\/\/.+|\w+:\d|\/images\/products\/[a-z0-9-]+\.webp)$/.test(v),
           )
           .map((src, i) => (
             <div key={i} className="w-16">

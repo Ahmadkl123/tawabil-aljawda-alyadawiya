@@ -9,6 +9,7 @@ import {
   transferPhoto,
 } from "@/lib/official-upload.mjs";
 import { slug, statuses } from "@/lib/model";
+import catalogPhotos from "@/lib/catalog-photos.json";
 import type { Editable } from "@/lib/admin";
 const plain = z.string().trim().min(1).max(4000);
 export async function orderCount() {
@@ -23,7 +24,8 @@ const image = z
   .string()
   .max(2000)
   .refine((value) => {
-    if (/^\/images\/official\/(0[2-9]|1[0-79]|20)\.webp$/.test(value))
+    if (catalogPhotos.some(([, , , name]) => value === "/images/products/" + name + ".webp") ||
+        ["/images/products/orge-grille-autre.webp", "/images/products/assortiment-epices.webp"].includes(value))
       return true;
     if (demo && /^(spices|blends|collections):[0-5]$/.test(value)) return true;
     try {
@@ -114,7 +116,7 @@ export async function save(
             if (
               draft &&
               (!p.ownerConfirmed ||
-                (draft.catalog_no === 12 &&
+                ((draft.catalog_no === 12 || (draft.catalog_no >= 81 && draft.catalog_no <= 90)) &&
                   (p.name.fr === draft.name.fr ||
                     p.name.ar === draft.name.ar ||
                     p.category === "a-identifier")))

@@ -74,7 +74,7 @@ try {
     "delivery_zones", "settings", "orders", "order_items", "reviews",
     "recipes", "instagram", "banners", "contact_messages", "newsletter"
   ];
-  const { rows: tables } = await sql.unsafe(
+  const tables = await sql.unsafe(
     `SELECT table_name FROM information_schema.tables
      WHERE table_schema = 'public' AND table_type = 'BASE TABLE'`
   );
@@ -93,7 +93,7 @@ try {
     ["addresses", "postal_code", "text"],
     ["addresses", "is_default", "boolean"],
   ];
-  const { rows: cols } = await sql.unsafe(
+  const cols = await sql.unsafe(
     `SELECT table_name, column_name, data_type
      FROM information_schema.columns
      WHERE table_schema = 'public'
@@ -106,7 +106,7 @@ try {
   }
 
   // Status constraint check
-  const { rows: cons } = await sql.unsafe(
+  const cons = await sql.unsafe(
     `SELECT pg_get_constraintdef(oid) AS def
      FROM pg_constraint
      WHERE conrelid = 'public.orders'::regclass AND conname = 'orders_status_check'`
@@ -116,7 +116,7 @@ try {
 
   // Functions
   const fnChecks = ["checkout", "update_status", "set_tracking", "write_products", "save_customer_details", "submit_contact"];
-  const { rows: fns } = await sql.unsafe(
+  const fns = await sql.unsafe(
     `SELECT routine_name FROM information_schema.routines
      WHERE routine_schema = 'public' AND routine_type = 'FUNCTION'`
   );
@@ -151,15 +151,19 @@ try {
   ok(`  delivery_zones: ${c.zones} (expected 0 — owner fills these)`);
   ok(`  orders: ${c.orders}`);
   ok(`  active products: ${c.active_products}`);
-  ok(`  product_drafts total: ${c.drafts} (expected 20)`);
-  ok(`  product_drafts with photo: ${c.drafts_with_photo} (expected 18)`);
+  ok(`  product_drafts total: ${c.drafts}`);
+  ok(`  product_drafts with photo: ${c.drafts_with_photo}`);
   ok(`  product_drafts linked to Storage: ${c.drafts_linked} (expected 0 until photo import)`);
   ok(`  profiles: ${c.profiles}`);
   if (c.admin_profiles === 0) warn(`  admin profiles: 0 — owner must set is_admin = true`);
   else ok(`  admin profiles: ${c.admin_profiles}`);
 
-  if (c.drafts !== 20) { fail(`Expected 20 product_drafts, found ${c.drafts}`); errors++; }
-  if (c.drafts_with_photo !== 18) { fail(`Expected 18 drafts with photos, found ${c.drafts_with_photo}`); errors++; }
+  if (c.drafts === 20 && c.drafts_with_photo === 18) {
+    warn("Legacy catalog. The new photo migration has not been applied.");
+  } else if (c.drafts !== 90 || c.drafts_with_photo !== 89) {
+    fail("Unexpected draft inventory. Check catalog migrations and photo associations.");
+    errors++;
+  }
 
 } catch (error) {
   fail(`Connection failed: ${error.message}`);

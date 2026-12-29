@@ -12,7 +12,7 @@
 ## Official product photos path
 
 ```
-shop/official/photo-{id}-{sha256hex}.webp
+shop/official/{draft-id}-{sha256hex}.webp
 ```
 
 Example: `official/photo-02-a3f8c1d2e4b56789...webp`
@@ -28,11 +28,12 @@ This design ensures:
 Implemented in `lib/official-upload.mjs`, `app/admin-actions.ts` (uploadOfficial action),
 `components/official-upload.tsx` (admin UI panel).
 
-**Flow for each of the 18 photo IDs:**
-1. Validate photo ID (must match `photo-(0[2-9]|1[0-79]|20)`)
-2. Validate local image path (`/images/official/NN.webp`)
-3. Read file bytes from `public/images/official/NN.webp`
-4. Compute SHA256 → build key `official/photo-{id}-{hash}.webp`
+**Flow for each of the 89 primary photos after migration 20261229152650**
+
+1. Match draft ID, catalog number and source against lib/catalog-photos.json.
+2. Verify the exact named path from the manifest.
+3. Read bytes from public/images/products.
+4. Compute SHA256 → build key `official/{draft-id}-{hash}.webp`
 5. Check existing association in `product_drafts.storage_url`
 6. If already uploaded: verify bytes match, skip re-upload
 7. Upload to Storage bucket (upsert: false)
@@ -46,24 +47,11 @@ Implemented in `lib/official-upload.mjs`, `app/admin-actions.ts` (uploadOfficial
 - 403 error = not staff → reject immediately
 - Byte mismatch → `PhotoAssociationError` (file integrity violation)
 
-## Current state (verified 2026-12-23)
+## Current state on 2026-12-29
 
-- `official/` path: **0 objects** — photo import not yet run
-- `product_drafts.storage_url`: NULL for all 18 photo records
-
-## Image file status (IMPORTANT)
-
-| Path | Status | Notes |
-|---|---|---|
-| `public/images/official/02.webp` through `20.webp` | **Deleted from disk** (tracked as D in git) | 18 original files. Owner decision required. |
-| `public/images/official/<uuid>.webp` | 94 untracked files | Owner-added local copies. NOT committed. |
-| `public/images/official/watermarked_img_*.webp` | 1 untracked file | Watermarked image. Do NOT use without rights clearance. |
-
-**To run the photo importer, the original NN.webp files must be present:**
-```bash
-git checkout HEAD -- public/images/official/
-```
-This restores the 18 original numbered files. Run only with owner's awareness.
+Hosted has 20 drafts, 18 photo rows, zero Storage links and one admin.
+Reconcile migrations before authenticated import. Never restore the retired numbered files.
+See [the register](../../PRODUCT_IMAGES_REPORT.md) for new sources and exclusions.
 
 ## Other uploaded content (future)
 

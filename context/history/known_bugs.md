@@ -19,8 +19,9 @@ No automatic status sync. Staff must check OzonExpress portal and update manuall
 
 ## Open concerns (investigate before launch)
 
-**C1: UUID-named images in public/images/official/**  
-94 untracked UUID-named files and 18 deleted NN.webp originals. Owner's uncommitted work. Must be resolved before next commit touching that directory. Do NOT commit without owner instruction.
+**C1 — Legacy hosted photo inventory**
+
+The hosted catalog still has the retired paths. Legacy draft reads are mapped to current photos, but import requires the catalog migration.
 
 **C2: Watermarked image present**  
 `public/images/official/watermarked_img_9252278925889054583.webp` is an untracked file with a watermark — likely from an external source. Must NOT be used as a product image without rights clearance.

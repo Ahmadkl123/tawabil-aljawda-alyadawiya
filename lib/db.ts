@@ -5,6 +5,7 @@ import { readFile, readdir } from "node:fs/promises";
 import type { PGlite } from "@electric-sql/pglite";
 import { cache } from "react";
 import { businessDefaults } from "./business";
+import catalogPhotos from "./catalog-photos.json";
 import type {
   Store,
   Product,
@@ -132,11 +133,22 @@ export const store = cache(
           )
         : [],
     ]);
+    // Older environments can still return the retired numbered URLs until
+    // the catalog migration is applied. Always resolve them to the new batch.
+    const images = new Map(catalogPhotos.map(([id,,,slug]) =>
+      [String(id), "/images/products/" + slug] as const));
+    function currentImage(url: string) {
+      const old = url.match(/^\/images\/official\/(\d\d)\.webp$/);
+      return old ? images.get("photo-" + old[1]) ?? "" : url;
+    }
+    for (const p of products) p.images = p.images.map(currentImage).filter(Boolean);
+    for (const photo of photos) photo.image = currentImage(photo.image);
+    const present = new Set([...products, ...photos].map((p) => p.category));
     return {
       demo,
       products,
       photos,
-      categories,
+      categories: admin ? categories : categories.filter((c) => present.has(c.id)),
       recipes,
       zones,
       settings: {

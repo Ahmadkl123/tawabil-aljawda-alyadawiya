@@ -61,5 +61,5 @@ if (failed > 0) {
   process.exit(1);
 } else {
   console.log(GRN + "All health checks passed." + RST);
-  console.log(YLW + "Run 'npm test' separately to run the full 55-test Playwright suite." + RST);
+  console.log(YLW + "Run 'npm test' separately for the full Playwright suite." + RST);
 }
